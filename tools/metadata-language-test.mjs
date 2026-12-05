@@ -93,6 +93,15 @@ assert.ok(!a.images.some(url => url.includes("metahub") && url.includes("tmdb"))
 assert.ok(!a.requests.some(url => url.includes("v3-cinemeta")), "a working configured catalog must not be replaced by default Cinemeta");
 console.log("PASS French configured catalogs, metadata, title text, controls and non-IMDb navigation");
 
+const turkish = setup();
+turkish.state.profile.settings.interfaceLanguage = "tr_TR";
+await turkish.hero.load();
+const turkishHtml = turkish.hero.slideHtml(turkish.hero.items[0], 0);
+assert.match(turkishHtml, /Oynat/);
+assert.match(turkishHtml, /Daha fazla bilgi/);
+assert.doesNotMatch(turkishHtml, /More Info/);
+console.log("PASS Turkish billboard controls follow Stremio's interface language");
+
 const details = await a.getInfo("movie", "tt1234567");
 assert.equal(details.name, "Le Voyage des étoiles", "configured metadata must beat cached English core metadata");
 assert.equal(details.logo, null, "missing localized title art must not import an English logo");
