@@ -8,6 +8,7 @@ import { STORAGE_KEYS, IPC_CHANNELS, CLASSES, PLAYER_PATH_STORAGE_KEY } from "..
 import { gpuRendererAPI } from "../../api/gpuRenderer";
 import { externalPlayerAPI } from "../../api/externalPlayer";
 import { alertAPI } from "../../api/alert";
+import { localizeUiTemplate, uiLabel } from "../../../utils/uiLanguage";
 
 export function setupCheckUpdatesButton(): void {
     Helpers.waitForElm('#checkforupdatesBtn').then(() => {
@@ -163,13 +164,16 @@ export function setupMpvPlayerToggle(): void {
     </div>
 </div>
 <p style="color:rgb(204, 204, 204);">mpv plays every format as it is (HEVC, Dolby Vision, AV1, DTS, TrueHD, embedded subtitles) with hardware decoding, like Stremio's own app. Switch it off to use the browser's player instead. Opening streams in VLC or mpv as separate apps is the External player setting below. Applies after restarting dx.bi.</p>`;
-        option.insertAdjacentHTML("beforebegin", html);
+        option.insertAdjacentHTML("beforebegin", localizeUiTemplate(html, {
+            "Play videos with mpv (recommended)": "Videoları mpv ile oynat (önerilen)",
+            "mpv plays every format as it is (HEVC, Dolby Vision, AV1, DTS, TrueHD, embedded subtitles) with hardware decoding, like Stremio's own app. Switch it off to use the browser's player instead. Opening streams in VLC or mpv as separate apps is the External player setting below. Applies after restarting dx.bi.": "mpv, HEVC, Dolby Vision, AV1, DTS, TrueHD ve gömülü altyazılar dahil biçimleri donanım hızlandırmasıyla oynatır. Kapattığınızda tarayıcı oynatıcısı kullanılır. VLC veya mpv’yi ayrı bir uygulama olarak açmak için Harici oynatıcı ayarını kullanın. Değişiklik dx.bi yeniden başlatılınca uygulanır.",
+        }));
         const toggle = document.getElementById("dxbiMpvPlayer");
         toggle?.addEventListener("click", () => {
             toggle.classList.toggle(CLASSES.CHECKED);
             const on = toggle.classList.contains(CLASSES.CHECKED);
             ipcRenderer.send(IPC_CHANNELS.MPV_SET_ENABLED, on);
-            alertAPI.showAlert("info", "Video player changed", "Restart dx.bi to use the new player.", ["OK"]);
+            alertAPI.showAlert("info", uiLabel("Video player changed", "Video oynatıcı değiştirildi"), uiLabel("Restart dx.bi to use the new player.", "Yeni oynatıcıyı kullanmak için dx.bi’yi yeniden başlatın."), [uiLabel("OK", "Tamam")]);
         });
     }).catch(() => {});
 }
@@ -190,7 +194,7 @@ async function serverValues(): Promise<{ cacheRoot?: string; appPath?: string } 
 export function setupCacheFolder(): void {
     Helpers.waitForElm('#enableTransparentThemes').then(async () => {
         if (document.getElementById("dxbiCacheFolder")) return;
-        const heading = [...document.querySelectorAll("h5")].find((h) => h.textContent?.trim() === "Window");
+        const heading = document.querySelector('[data-dxbi-section="window"]');
         if (!heading) return;
         const sep = process.platform === "win32" ? "\\" : "/";
         const html = `
@@ -206,12 +210,22 @@ export function setupCacheFolder(): void {
 </div>
 <p class="dxbi-note" style="color:rgb(204, 204, 204);">Videos you stream are cached in <b id="dxbiCachePath" style="word-break: break-all;">…</b>. Pick another folder, such as one on a bigger drive, and new streams are cached there (in a <i>stremio-cache</i> folder inside it). The cache size is in Settings → Streaming. Anything already cached stays in the old folder until you delete it.</p>
 <br/>`;
-        heading.insertAdjacentHTML("beforebegin", html);
+        heading.insertAdjacentHTML("beforebegin", localizeUiTemplate(html, {
+            Streaming: "Yayın",
+            "Cache folder": "Önbellek klasörü",
+            "Choose where the cache goes": "Önbellek klasörünü seç",
+            Choose: "Seç",
+            "Put the cache back in its usual place": "Önbelleği varsayılan klasöre döndür",
+            Default: "Varsayılan",
+            "Videos you stream are cached in": "Video önbelleği:",
+            ". Pick another folder, such as one on a bigger drive, and new streams are cached there (in a": ". Başka bir klasör seçerseniz yeni kaynaklar bu klasördeki",
+            "folder inside it). The cache size is in Settings → Streaming. Anything already cached stays in the old folder until you delete it.": "klasörüne kaydedilir. Boyutu Ayarlar → Yayın bölümünden değiştirebilirsiniz. Önceden kaydedilenler eski klasörde kalır.",
+        }));
         const label = document.getElementById("dxbiCachePath");
         const show = async () => {
             const v = await serverValues();
             if (!label) return;
-            label.textContent = v && v.cacheRoot ? `${v.cacheRoot}${sep}stremio-cache` : "the streaming server's folder (it isn't running right now)";
+            label.textContent = v && v.cacheRoot ? `${v.cacheRoot}${sep}stremio-cache` : uiLabel("the streaming server's folder (it isn't running right now)", "yayın sunucusunun klasörü (sunucu şu anda çalışmıyor)");
             return v;
         };
         const save = async (cacheRoot: string) => {
@@ -232,20 +246,24 @@ export function setupCacheFolder(): void {
                 })()`).catch(() => { /* Stremio picks it up next time it loads them */ });
             } catch (err) {
                 logger.warn(`Couldn't change the cache folder: ${err}`);
-                await alertAPI.showAlert("warning", "Cache folder not changed", "The streaming server didn't answer. Make sure it's running (Settings → Streaming), then try again.", ["OK"]);
+                await cacheFolderError();
             }
             await show();
         };
         void show();
         document.getElementById("dxbiCacheChange")?.addEventListener("click", async () => {
             const v = await serverValues();
-            const picked: string | null = await ipcRenderer.invoke(IPC_CHANNELS.PICK_FOLDER, "Choose a folder for the streaming cache", v?.cacheRoot || "");
+            const picked: string | null = await ipcRenderer.invoke(IPC_CHANNELS.PICK_FOLDER, uiLabel("Choose a folder for the streaming cache", "Yayın önbelleği için klasör seçin"), v?.cacheRoot || "");
             if (picked) await save(picked);
         });
         document.getElementById("dxbiCacheReset")?.addEventListener("click", async () => {
             const v = await serverValues();
             if (v && v.appPath) await save(v.appPath);
-            else await alertAPI.showAlert("warning", "Cache folder not changed", "The streaming server didn't answer. Make sure it's running (Settings → Streaming), then try again.", ["OK"]);
+            else await cacheFolderError();
         });
     }).catch(() => {});
+}
+
+function cacheFolderError() {
+    return alertAPI.showAlert("warning", uiLabel("Cache folder not changed", "Önbellek klasörü değiştirilemedi"), uiLabel("The streaming server didn't answer. Make sure it's running (Settings → Streaming), then try again.", "Yayın sunucusu yanıt vermedi. Ayarlar → Yayın bölümünde çalıştığını kontrol edip yeniden deneyin."), [uiLabel("OK", "Tamam")]);
 }

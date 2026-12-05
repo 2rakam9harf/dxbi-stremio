@@ -1,6 +1,7 @@
 import TemplateCache from '../../utils/templateCache';
 import PluginSettingSchema from '../../interfaces/PluginSettingSchema';
 import { FILE_EXTENSIONS } from '../../constants';
+import { isTurkishUi, localizeUiTemplate, uiSetting } from '../../utils/uiLanguage';
 
 export const pluginOptionsModal = {
     
@@ -9,13 +10,20 @@ export const pluginOptionsModal = {
         schema: PluginSettingSchema[], 
         currentValues: Record<string, any>
     ): string => {
-        let template = TemplateCache.load(__dirname, 'plugin-settings-modal');
+        const template = localizeUiTemplate(TemplateCache.load(__dirname, 'plugin-settings-modal'), {
+            Close: "Kapat",
+            "{{ pluginName }} Settings": "{{ pluginName }} ayarları",
+            "Search settings": "Ayarlarda ara",
+            "No settings match your search.": "Aramanıza uyan ayar yok.",
+            "Save & Close": "Kaydet ve kapat",
+        });
+        const locale = isTurkishUi() ? "tr-TR" : undefined;
         const modalId = `${pluginName.replace(/[^a-zA-Z0-9]/g, '')}-settings-modal`;
 
         // Options listed under their group's heading (in the order the groups first appear), each
         // marked with the words a search matches
         const groups = new Map<string, string>();
-        schema.forEach(setting => {
+        schema.map(uiSetting).forEach(setting => {
             const currentValue = currentValues[setting.key] ?? '';
             let html = '';
 
@@ -26,7 +34,7 @@ export const pluginOptionsModal = {
             } else if (setting.type === 'select') {
                 html = pluginOptionsModal._buildSelect(setting, currentValue);
             }
-            const words = [setting.label, setting.description, setting.group, ...(setting.options || []).map(o => o.label)].join(' ').toLowerCase();
+            const words = [setting.label, setting.description, setting.group, ...(setting.options || []).map(o => o.label)].join(' ').toLocaleLowerCase(locale);
             html = html.replace('class="option-vFOAS"', `class="option-vFOAS dxs-option" data-search="${escapeAttr(words)}"`);
             const group = setting.group || '';
             groups.set(group, (groups.get(group) || '') + html);
@@ -37,7 +45,7 @@ export const pluginOptionsModal = {
         let navHtml = '';
         [...groups].forEach(([group, html], i) => {
             if (!grouped) { settingsHtml += html; return; }
-            const name = escapeAttr(group || 'More');
+            const name = escapeAttr(group || (locale ? "Diğer" : "More"));
             settingsHtml += `<section class="dxs-group" data-group="${i}"><h3 class="dxs-group-title">${name}</h3>${html}</section>`;
             navHtml += `<button type="button" data-group="${i}"${i === 0 ? ' class="is-active"' : ''}>${name}</button>`;
         });
@@ -62,7 +70,7 @@ export const pluginOptionsModal = {
         const mark = (group: string | undefined) => navButtons.forEach(b => b.classList.toggle('is-active', b.dataset.group === group));
 
         search.addEventListener('input', () => {
-            const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+            const words = search.value.toLocaleLowerCase(isTurkishUi() ? "tr-TR" : undefined).split(/\s+/).filter(Boolean);
             let shown = 0;
             modal.querySelectorAll<HTMLElement>('.dxs-option').forEach(option => {
                 const hit = words.every(w => (option.dataset.search || '').includes(w));

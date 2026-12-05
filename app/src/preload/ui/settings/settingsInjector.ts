@@ -27,6 +27,7 @@ import { type ExternalPlayer } from "../../../interfaces/ExternalPlayerTypes";
 import { modController } from "../mod/modController";
 import { gpuRendererAPI } from "../../api/gpuRenderer";
 import * as newSettings from "./newSettings";
+import { uiLabel } from "../../../utils/uiLanguage";
 
 function writeAbout(): void {
     Helpers.waitForElm(SELECTORS.ABOUT_CATEGORY).then(async () => {
@@ -91,6 +92,7 @@ function ensureNewLayout(): void {
         });
         // (class changes too: Stremio re-marks its fallback page as selected after each navigation)
         newLayoutWatch.observe(content, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+        newLayoutWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["lang", "data-dx-turkish"] });
     }
 }
 
@@ -99,9 +101,9 @@ function buildOldLayout(): void {
 
     logger.info("Adding 'dx.bi' sections...");
     settingsBuilder.addSection("enhanced", "dx.bi");
-    settingsBuilder.addCategory("Themes", "enhanced", getThemeIcon());
-    settingsBuilder.addCategory("Plugins", "enhanced", getPluginIcon());
-    settingsBuilder.addCategory("About", "enhanced", getAboutIcon());
+    settingsBuilder.addCategory(uiLabel("Themes", "Temalar"), "enhanced", getThemeIcon());
+    settingsBuilder.addCategory(uiLabel("Plugins", "Eklentiler"), "enhanced", getPluginIcon());
+    settingsBuilder.addCategory(uiLabel("About", "Hakkında"), "enhanced", getAboutIcon());
     fillSections();
 }
 
@@ -112,14 +114,14 @@ function fillSections(): void {
 
     // In the redesigned Settings, the community marketplace is right where people add things
     if (newSettings.isNewLayout()) {
-        settingsBuilder.addButton("Browse community themes", "browseThemesBtn", SELECTORS.THEMES_CATEGORY);
-        settingsBuilder.addButton("Browse community plugins", "browsePluginsBtn", SELECTORS.PLUGINS_CATEGORY);
+        settingsBuilder.addButton(uiLabel("Browse community themes", "Topluluk temalarına göz at"), "browseThemesBtn", SELECTORS.THEMES_CATEGORY);
+        settingsBuilder.addButton(uiLabel("Browse community plugins", "Topluluk eklentilerine göz at"), "browsePluginsBtn", SELECTORS.PLUGINS_CATEGORY);
         for (const id of ["browseThemesBtn", "browsePluginsBtn"]) {
             Helpers.waitForElm(`#${id}`).then((b) => b.addEventListener("click", () => { browseMods(); })).catch(() => { /* page left */ });
         }
     }
-    settingsBuilder.addButton("Open Themes Folder", "openthemesfolderBtn", SELECTORS.THEMES_CATEGORY);
-    settingsBuilder.addButton("Open Plugins Folder", "openpluginsfolderBtn", SELECTORS.PLUGINS_CATEGORY);
+    settingsBuilder.addButton(uiLabel("Open Themes Folder", "Temalar klasörünü aç"), "openthemesfolderBtn", SELECTORS.THEMES_CATEGORY);
+    settingsBuilder.addButton(uiLabel("Open Plugins Folder", "Eklentiler klasörünü aç"), "openpluginsfolderBtn", SELECTORS.PLUGINS_CATEGORY);
     
     writeAbout();
     setupBrowseModsButton();

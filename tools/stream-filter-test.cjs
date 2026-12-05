@@ -119,7 +119,7 @@ app.whenReady().then(async () => {
     const source = [
       prelude,
       block("  const esc = ", "\n"),
-      block("  const TURKISH_UI = ", "  function mergeMetadata("),
+      block("  const TURKISH_UI = ", "  const TURKISH_SETTINGS = "),
       block("  const FLAG_LANG = ", "  function onStreamDocClick("),
       block("  const streamRows = ", "  // ---- Torrents on the web."),
     ].join("\n");

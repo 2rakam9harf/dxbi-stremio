@@ -496,7 +496,11 @@
       await window.StremioEnhancedAPI?.clearRegisteredSettings?.(PLUGIN_KEY);
     } catch (_) { /* nothing registered yet */ }
     // dx.bi TV's own options stay out of the app's and Stremio Enhanced's settings
-    Promise.resolve(API.registerSettings(SCHEMA.filter((o) => IN_TV || !o.tvOnly))).catch((err) => log("settings not registered", err));
+    const schema = SCHEMA.filter((o) => IN_TV || !o.tvOnly).map((o) => ({
+      ...o,
+      turkish: turkishSetting(o),
+    }));
+    Promise.resolve(API.registerSettings(schema)).catch((err) => log("settings not registered", err));
     const values = await Promise.all(
       Object.keys(DEFAULTS).map((key) => API.getSetting(key).then((v) => [key, v]).catch(() => [key, null]))
     );
@@ -1152,6 +1156,11 @@
     "Video": "Video",
     "Ready": "Hazır",
     "Download": "İndir",
+    "Downloaded": "İndirildi",
+    "Download failed": "İndirme başarısız",
+    "Waiting…": "Bekliyor…",
+    "Downloading {0}%": "İndiriliyor · %{0}",
+    "Because you watched {0}": "{0} izlediğiniz için",
     "Download this stream": "Bu kaynağı indir",
     "Link": "Bağlantı",
     "Reviews": "İncelemeler",
@@ -1176,7 +1185,354 @@
     "Add dx.bi Home rows": "dx.bi ana sayfa satırlarını ekle",
     "Save order": "Sıralamayı kaydet",
     "Backups include your addon links, which can contain debrid keys: keep the file private.": "Yedekler, debrid anahtarları içerebilen eklenti bağlantılarınızı içerir. Dosyayı gizli tutun.",
-    "Sign in to change the order: it's saved to your account.": "Sıralamayı değiştirmek için giriş yapın. Sıralama hesabınıza kaydedilir."
+    "Sign in to change the order: it's saved to your account.": "Sıralamayı değiştirmek için giriş yapın. Sıralama hesabınıza kaydedilir.",
+    "Look": "Görünüm",
+    "Home": "Ana sayfa",
+    "Hover cards & trailers": "Önizleme kartları ve fragmanlar",
+    "Browsing & library": "Gezinme ve kitaplık",
+    "Player": "Oynatıcı",
+    "Subtitles": "Altyazılar",
+    "Episodes & skipping": "Bölümler ve atlama",
+    "Intro & sounds": "Açılış ve sesler",
+    "More": "Diğer",
+    "Cinema Red": "Sinema kırmızısı",
+    "Crimson": "Koyu kırmızı",
+    "Electric Blue": "Elektrik mavisi",
+    "Violet": "Mor",
+    "Emerald": "Zümrüt yeşili",
+    "Amber": "Kehribar",
+    "Pink": "Pembe",
+    "Mono": "Tek renk",
+    "White": "Beyaz",
+    "Accent colour": "Vurgu rengi",
+    "Yellow": "Sarı",
+    "Auto": "Otomatik",
+    "On": "Açık",
+    "Off": "Kapalı",
+    "For each series": "Her dizi için",
+    "Everywhere": "Her yerde",
+    "Best available": "Mevcut en yüksek kalite",
+    "Play the next best": "Bir sonraki en iyi kaynağı oynat",
+    "Show me the list": "Listeyi göster",
+    "Popular movies & series": "Popüler filmler ve diziler",
+    "Popular movies": "Popüler filmler",
+    "Popular series": "Popüler diziler",
+    "Top rated (IMDb)": "En yüksek puanlılar (IMDb)",
+    "Every 6 seconds": "6 saniyede bir",
+    "Every 9 seconds": "9 saniyede bir",
+    "Every 14 seconds": "14 saniyede bir",
+    "Don't rotate": "Değiştirme",
+    "Auto (anime → Anime4K, others → Sharpen)": "Otomatik (anime: Anime4K, diğerleri: Keskinleştir)",
+    "Sharpen (movies & series)": "Keskinleştir (film ve diziler)",
+    "Anime4K — quality": "Anime4K — kaliteli",
+    "Anime4K — fast": "Anime4K — hızlı",
+    "Never (show the button)": "Asla (düğmeyi göster)",
+    "Intros and recaps": "Jenerik ve özetler",
+    "Intros, recaps and credits": "Jenerik, özet ve kapanış yazıları",
+    "Stremio default": "Stremio varsayılanı",
+    "Netflix (white, soft shadow)": "Netflix (beyaz, yumuşak gölge)",
+    "Bold outline": "Kalın dış çizgi",
+    "Boxed (dark background)": "Kutulu (koyu arka plan)",
+    "Classic yellow": "Klasik sarı",
+    "Soft": "Yumuşak",
+    "Monospace": "Eş aralıklı",
+    "Custom installed font": "Yüklü başka bir yazı tipi",
+    "Always convert": "Her zaman dönüştür",
+    "Never (the default)": "Asla (varsayılan)",
+    "On, in my subtitle language (Settings → Player)": "Açık, altyazı dilimde (Ayarlar → Oynatıcı)",
+    "Same as other videos": "Diğer videolarla aynı",
+    "Dimmed grey": "Soluk gri",
+    "Show": "Göster",
+    "Dim": "Soldur",
+    "As soon as it's ready": "Hazır olur olmaz",
+    "5 seconds": "5 saniye",
+    "8 seconds": "8 saniye",
+    "10 seconds": "10 saniye",
+    "12 seconds": "12 saniye",
+    "15 seconds": "15 saniye",
+    "20 seconds": "20 saniye",
+    "Off (the standard popup)": "Kapalı (standart pencere)",
+    "One row": "Tek satır",
+    "Films and shows in separate rows": "Film ve diziler ayrı satırlarda",
+    "Subtle": "Hafif",
+    "Normal": "Normal",
+    "Loud": "Yüksek",
+    "Saved in this browser": "Bu tarayıcıda saklanır",
+    "Previous": "Önceki",
+    "Next": "Sonraki",
+    "More info": "Daha fazla bilgi",
+    "Episodes & info": "Bölümler ve bilgiler",
+    "Remove from My List": "Listem’den çıkar",
+    "Add to My List": "Listem’e ekle",
+    "Remove from Continue Watching": "İzlemeye devam edin’den çıkar",
+    "Hide this title": "Bu içeriği gizle",
+    "Next episode": "Sonraki bölüm",
+    "Picture-in-picture": "Resim içinde resim",
+    "Back 10 seconds": "10 saniye geri",
+    "Forward 10 seconds": "10 saniye ileri",
+    "Picture enhancement": "Görüntü iyileştirme",
+    "Sharpen": "Keskinleştir",
+    "Anime4K Fast": "Anime4K Hızlı",
+    "Picture & sound": "Görüntü ve ses",
+    "Picture": "Görüntü",
+    "Sound": "Ses",
+    "Remove black bars": "Siyah şeritleri kaldır",
+    "Dialogue boost": "Konuşmaları belirginleştir",
+    "Night mode": "Gece modu",
+    "Subtitle sync": "Altyazı eşitleme",
+    "Second subtitles": "İkinci altyazı",
+    "Second subtitles off": "İkinci altyazı kapalı",
+    "This stream can't be measured.": "Bu kaynağın görüntüsü ölçülemiyor.",
+    "Measuring the picture…": "Görüntü ölçülüyor…",
+    "Black bars removed.": "Siyah şeritler kaldırıldı.",
+    "No black bars found in the picture.": "Görüntüde siyah şerit bulunamadı.",
+    "The player's Fit / Crop / Stretch button still works on top.": "Oynatıcının Sığdır, Kırp ve Esnet seçenekleri kullanılabilir.",
+    "Not available for this stream.": "Bu kaynakta kullanılamıyor.",
+    "As the stream comes.": "Kaynağın özgün sesi.",
+    "Raises voices and the centre speaker, and softens booming lows.": "Konuşmaları ve merkez kanalı belirginleştirir, güçlü basları yumuşatır.",
+    "Evens out loud and quiet scenes so you can keep the volume down.": "Sesi düşük tutabilmeniz için gürültülü ve sessiz sahneleri dengeler.",
+    "Shown at the top of the picture, alongside the subtitles you picked.": "Seçtiğiniz altyazının yanında, görüntünün üst kısmında gösterilir.",
+    "No subtitles were found for this video.": "Bu video için altyazı bulunamadı.",
+    "Turn subtitles on from the subtitles menu first.": "Önce altyazı menüsünden altyazıları açın.",
+    "These subtitles are part of the video file; Stremio can only shift subtitles that come from addons.": "Bu altyazılar video dosyasının parçasıdır. Stremio yalnızca eklentilerden gelen altyazıların zamanını kaydırabilir.",
+    "Couldn't read these subtitles.": "Altyazılar okunamadı.",
+    "Click the line you just heard.": "Az önce duyduğunuz satıra tıklayın.",
+    "Couldn't change the subtitle delay": "Altyazı gecikmesi değiştirilemedi",
+    "Subtitle delay reset": "Altyazı gecikmesi sıfırlandı",
+    "Stream stats": "Kaynak istatistikleri",
+    "Stream stats (D)": "Kaynak istatistikleri (D)",
+    "Resolution": "Çözünürlük",
+    "Codec": "Kodek",
+    "Bitrate": "Bit hızı",
+    "Container": "Kapsayıcı",
+    "Audio": "Ses",
+    "Playback": "Oynatma",
+    "Mode": "Mod",
+    "Upscaling": "Çözünürlük artırma",
+    "Buffered": "Arabellek",
+    "Dropped frames": "Atlanan kareler",
+    "Network": "Ağ",
+    "Peers": "Eşler",
+    "Played by mpv": "mpv ile oynatılıyor",
+    "Direct play": "Doğrudan oynatma",
+    "Converted to H.264": "H.264’e dönüştürüldü",
+    "Through the streaming server": "Yayın sunucusu üzerinden",
+    "software decoding": "yazılımla çözme",
+    "by the streaming server, for this PC": "bu bilgisayar için yayın sunucusunda",
+    "repackaged so the player can open it": "oynatıcı açabilsin diye yeniden paketlendi",
+    "This computer": "Bu bilgisayar",
+    "Measuring…": "Ölçülüyor…",
+    "the whole file is already here": "dosyanın tamamı yüklendi",
+    "buffer full, loading as needed": "arabellek dolu, gerektiğinde yükleniyor",
+    "from how fast the buffer fills": "arabelleğin dolma hızından hesaplandı",
+    "Reading the file…": "Dosya okunuyor…",
+    "The streaming server couldn't read this file's details.": "Yayın sunucusu dosyanın ayrıntılarını okuyamadı.",
+    "Keyboard shortcuts": "Klavye kısayolları",
+    "Play / pause": "Oynat / duraklat",
+    "Back / forward": "Geri / ileri",
+    "Back / forward (short)": "Geri / ileri (kısa)",
+    "Volume": "Ses düzeyi",
+    "Mute": "Sesi kapat",
+    "Unmute": "Sesi aç",
+    "Jump to 0% – 90%": "%0 – %90 konumuna atla",
+    "Fullscreen": "Tam ekran",
+    "Subtitles on / off": "Altyazıyı aç / kapat",
+    "Subtitles menu": "Altyazı menüsü",
+    "Audio menu": "Ses menüsü",
+    "Subtitle size": "Altyazı boyutu",
+    "Subtitle delay": "Altyazı gecikmesi",
+    "Speed": "Hız",
+    "Speed menu": "Hız menüsü",
+    "Info": "Bilgi",
+    "Video scale": "Görüntü ölçeği",
+    "Step into the controls (Esc steps out)": "Kontrollere geç (Esc ile çık)",
+    "Leave the player": "Oynatıcıdan çık",
+    "Move around (titles preview as you land on them)": "Öğeler arasında gezin (seçilen içeriğin önizlemesi açılır)",
+    "Its buttons: play, My List, trailer": "Önizleme düğmeleri: Oynat, Listem, Fragman",
+    "Open / press": "Aç / bas",
+    "Switch tabs": "Sekmeler arasında geç",
+    "Search": "Ara",
+    "Go back": "Geri git",
+    "Zoom": "Yakınlaştır",
+    "Stremio's shortcut list": "Stremio kısayolları",
+    "This list": "Bu liste",
+    "Video player and navigation": "Oynatıcı ve gezinme",
+    "Trailer sound": "Fragman sesi",
+    "Watch trailer full screen": "Fragmanı tam ekranda izle",
+    "Close trailer": "Fragmanı kapat",
+    "Close (Esc)": "Kapat (Esc)",
+    "Pause (Space)": "Duraklat (Boşluk)",
+    "Mute (M)": "Sesi kapat (M)",
+    "Pause": "Duraklat",
+    "Resume": "Devam et",
+    "Playing": "Oynatılıyor",
+    "Paused": "Duraklatıldı",
+    "Skip intro": "Jeneriği atla",
+    "Skip recap": "Özeti atla",
+    "Skip credits": "Kapanış yazılarını atla",
+    "Your name": "Adınız",
+    "What should friends see?": "Arkadaşlarınız hangi adı görsün?",
+    "Start a party": "Birlikte izleme başlat",
+    "or join one": "veya bir oturuma katıl",
+    "Party code": "Oturum kodu",
+    "Join": "Katıl",
+    "Rejoin last party ·": "Son oturuma yeniden katıl ·",
+    "End-to-end encrypted with the party code. Everyone streams from their own addons and debrid account — your links and API keys are never shared.": "Oturum koduyla uçtan uca şifrelenir. Herkes kendi eklentilerinden ve debrid hesabından izler. Bağlantılarınız ve API anahtarlarınız paylaşılmaz.",
+    "Now watching": "Şu anda izlenen",
+    "Untitled": "Başlıksız",
+    "Play anything — everyone in the party will open it with you.": "Bir içerik oynatın. Oturumdaki herkes sizinle birlikte açacaktır.",
+    "Waiting for the host to play something…": "Oturum sahibinin bir içerik açması bekleniyor…",
+    "Browsing": "Geziniyor",
+    "Buffering…": "Arabelleğe alınıyor…",
+    "Watching · in sync": "İzliyor · eşzamanlı",
+    "Joining…": "Katılıyor…",
+    "Watching something else": "Başka bir içerik izliyor",
+    "Remove mod": "Moderatörlüğü kaldır",
+    "Make mod": "Moderatör yap",
+    "Remove": "Kaldır",
+    "Friend": "Arkadaş",
+    "Connecting…": "Bağlanıyor…",
+    "Reconnecting…": "Yeniden bağlanıyor…",
+    "Party code — send it to friends": "Oturum kodu — arkadaşlarınıza gönderin",
+    "Copy": "Kopyala",
+    "People": "Kişiler",
+    "Everyone can control · change to host and mods": "Herkes kontrol edebilir · Oturum sahibi ve moderatörlerle sınırla",
+    "Host and mods control · let everyone control": "Oturum sahibi ve moderatörler kontrol ediyor · Herkese izin ver",
+    "You can control playback.": "Oynatmayı kontrol edebilirsiniz.",
+    "Everyone can control playback.": "Herkes oynatmayı kontrol edebilir.",
+    "The host and mods control playback.": "Oynatmayı oturum sahibi ve moderatörler yönetir.",
+    "Chat": "Sohbet",
+    "Say something…": "Bir şey yazın…",
+    "Send": "Gönder",
+    "Leave party": "Oturumdan ayrıl",
+    "Report a problem": "Sorun bildir",
+    "Say what went wrong and what you were doing. dx.bi adds the details that help fix it: its version, your device, your settings, addon names, how many titles are in your library, and recent errors. No e-mail, passwords, keys or stream links are sent.": "Sorunu ve o sırada ne yaptığınızı anlatın. dx.bi sorunu çözmeye yardımcı olmak için sürüm, cihaz, ayarlar, eklenti adları, kitaplıktaki içerik sayısı ve son hataları ekler. E-posta adresi, parola, anahtar veya kaynak bağlantısı gönderilmez.",
+    "e.g. The calendar is empty, even though my library has shows that are airing": "Ör. Kitaplığımda yayındaki diziler olmasına rağmen takvim boş",
+    "Send report": "Raporu gönder",
+    "Sending…": "Gönderiliyor…",
+    "Report sent": "Rapor gönderildi",
+    "Done": "Bitti",
+    "Your stats": "İstatistikleriniz",
+    "Who's watching?": "Kim izliyor?",
+    "Manage viewers": "İzleyicileri yönet",
+    "Add viewer": "İzleyici ekle",
+    "Name": "Ad",
+    "Kids profile": "Çocuk profili",
+    "Save": "Kaydet",
+    "Customise Home": "Ana sayfayı özelleştir",
+    "Move, hide or rename rows, whichever addon they come from. Saved for this viewer.": "Eklentiden bağımsız olarak satırları taşıyın, gizleyin veya yeniden adlandırın. Değişiklikler bu izleyici için kaydedilir.",
+    "Rename": "Yeniden adlandır",
+    "Move up": "Yukarı taşı",
+    "Move down": "Aşağı taşı",
+    "Home has no rows yet. Open Home first, or add a catalog addon.": "Ana sayfada henüz satır yok. Önce ana sayfayı açın veya bir katalog eklentisi ekleyin.",
+    "Downloads": "İndirilenler",
+    "Settings": "Ayarlar",
+    "Films and episodes saved on this computer, to watch without internet": "Çevrimdışı izlemek için bu bilgisayara kaydedilen film ve bölümler",
+    "No downloads yet": "Henüz indirme yok",
+    "On a film, press Download. On a series, press ⬇ on an episode, or Download season. You choose the quality each time (or once, in Settings), or press ⬇ on any stream in the list to download exactly that one.": "Filmde İndir’e basın. Dizide bölümün yanındaki ⬇ düğmesine veya Sezonu indir’e basın. Her seferinde çözünürlük seçebilir, Ayarlar’da varsayılanı belirleyebilir ya da belirli bir kaynağın yanındaki ⬇ düğmesine basabilirsiniz.",
+    "Try again": "Yeniden dene",
+    "Not watched": "İzlenmedi",
+    "Keep it: not watched yet": "Koru: henüz izlenmedi",
+    "Show the file": "Dosyayı göster",
+    "Delete": "Sil",
+    "Sure?": "Emin misiniz?",
+    "Didn't download": "İndirilemedi",
+    "Waiting to start": "Başlaması bekleniyor",
+    "under a minute left": "Bir dakikadan az kaldı",
+    "Folder": "Klasör",
+    "Open folder": "Klasörü aç",
+    "Change folder": "Klasörü değiştir",
+    "Use default": "Varsayılanı kullan",
+    "Parallel downloads": "Eşzamanlı indirmeler",
+    "Download quality": "İndirme çözünürlüğü",
+    "Ask each time": "Her seferinde sor",
+    "Download season": "Sezonu indir",
+    "Finding the best stream…": "En iyi kaynak aranıyor…",
+    "Finding the stream…": "Kaynak aranıyor…",
+    "Play anyway": "Yine de oynat",
+    "Choose another stream": "Başka kaynak seç",
+    "Torrents need the dx.bi app or a debrid service": "Torrentler için dx.bi uygulaması veya debrid servisi gerekir",
+    "Skip Intro": "Jeneriği atla",
+    "Skip Recap": "Özeti atla",
+    "Skip Preview": "Ön gösterimi atla",
+    "Skip Credits": "Kapanış yazılarını atla",
+    "Next Episode": "Sonraki bölüm",
+    "Press ? any time to open this list": "Bu listeyi açmak için ? tuşuna basın",
+    "Space": "Boşluk",
+    "↓ on a preview": "Önizlemede ↓",
+    "Backspace": "Geri silme",
+    "Picture: {0}": "Görüntü: {0}",
+    "Sound: {0}": "Ses: {0}",
+    "Second subtitles: {0}": "İkinci altyazı: {0}",
+    "Subtitles {0}": "Altyazı {0}",
+    "Open in {0}": "{0} ile aç",
+    "Track {0}": "{0}. parça",
+    "+{0} more tracks": "+{0} parça daha",
+    "playing at {0}": "{0} çözünürlüğünde oynatılıyor",
+    "{0} s ahead": "{0} sn önde",
+    "{0} just now": "Az önce {0}",
+    "{0} of {1}": "{1} kareden {0}",
+    "hardware decoding ({0})": "donanımla çözme ({0})",
+    "Connected · {0} watching": "Bağlandı · {0} kişi izliyor",
+    "Watching {0}": "{0} izleniyor",
+    " (you)": " (siz)",
+    "Movie": "Film",
+    "Everything shows": "Her şey gösterilir",
+    "Kids: {0}": "Çocuk modu: {0}",
+    "Hidden titles": "Gizli içerikler",
+    "Press again to remove": "Kaldırmak için tekrar basın",
+    "Change parental PIN": "Ebeveyn PIN’ini değiştir",
+    "Set parental PIN": "Ebeveyn PIN’i belirle",
+    "Hidden for {0}": "{0} için gizlenenler",
+    "Back": "Geri",
+    "Name (up to 20 characters)": "Ad (en fazla 20 karakter)",
+    "Thanks! Your report code is": "Teşekkürler! Rapor kodunuz:",
+    "Post it in dx.bi's Discord (#bug-reports) so it can be matched to you.": "Raporunuzu sizinle eşleştirebilmemiz için bu kodu dx.bi Discord sunucusundaki #bug-reports kanalına gönderin.",
+    "Download folder": "İndirme klasörü",
+    "Delete watched downloads": "İzlenen indirmeleri sil",
+    "Downloads at once": "Eşzamanlı indirme sayısı",
+    "More at once can be quicker on a fast connection.": "Hızlı bağlantılarda eşzamanlı indirme daha çabuk sonuç verebilir.",
+    "Where new downloads are saved. Ones already saved stay where they are.": "Yeni indirmelerin kaydedileceği yer. Önceki indirmeler yerlerinde kalır.",
+    "{0} free there.": "Bu konumda {0} boş alan var.",
+    "What the Download buttons save. \"Ask each time\" lets you choose for every download, including picking the exact stream yourself.": "İndirme çözünürlüğünü belirler. Her seferinde sor seçeneğiyle çözünürlüğü veya belirli bir kaynağı her indirmede seçebilirsiniz.",
+    "A download counts as watched once you play it to the end in dx.bi. You can always delete any download yourself.": "dx.bi’de sonuna kadar oynatılan indirmeler izlendi sayılır. İndirmeleri istediğiniz zaman elle silebilirsiniz.",
+    "Never: I'll delete them": "Asla: Kendim sileceğim",
+    "As soon as I finish one": "İzler izlemez",
+    "A day after I finish one": "İzledikten bir gün sonra",
+    "Downloads are ordinary video files with their subtitles beside them, so other players can open them too. Debrid and direct streams download fastest; torrents download through dx.bi's streaming server from the people sharing them.": "İndirilen video dosyalarını ve yanlarındaki altyazıları başka oynatıcılar da açabilir. Debrid ve doğrudan kaynaklar daha hızlı iner. Torrentler, dx.bi yayın sunucusu üzerinden paylaşanlardan indirilir.",
+    "Checking what went wrong…": "Sorunun nedeni araştırılıyor…",
+    "Pick another stream": "Başka kaynak seç",
+    "Converting it so this PC can play it…": "Video bu bilgisayarda oynatılabilmesi için dönüştürülüyor…",
+    "Georgia (serif)": "Georgia (tırnaklı)",
+    "Switch viewer": "İzleyici değiştir",
+    "Save my year": "Yıllık özetimi kaydet",
+    "Streak": "İzleme serisi",
+    "best {0}": "En iyi: {0}",
+    "Last 30 days": "Son 30 gün",
+    "Most watched in {0}": "{0} yılında en çok izlenenler",
+    "Top genres in {0}": "{0} yılında en çok izlenen türler",
+    "Nothing yet this year. Start watching and it shows up here.": "Bu yıl henüz kayıt yok. İzledikleriniz burada görünecek.",
+    "Genres appear once you've watched a few titles.": "Birkaç içerik izlediğinizde burada türler görünecek.",
+    "Habits": "İzleme alışkanlıkları",
+    "Favourite time": "En çok izlenen saat",
+    "Busiest day": "En çok izlenen gün",
+    "In your Stremio library": "Stremio kitaplığınızda",
+    "{0} films · {1} series": "{0} film · {1} dizi",
+    "Stats stay on this PC (saved with dx.bi's data, per viewer). Only time spent actually playing counts.": "İstatistikler her izleyici için dx.bi verileriyle birlikte bu bilgisayarda saklanır. Yalnızca video oynatılan süre sayılır.",
+    "counted by dx.bi since {0} · {1} in total": "{0} tarihinden beri dx.bi’de toplam {1}",
+    "Today": "Bugün",
+    "This week": "Bu hafta",
+    "This month": "Bu ay",
+    "This year": "Bu yıl",
+    "Watched": "İzlendi",
+    "{0} min left": "{0} dk kaldı",
+    "{0} h {1} min left": "{0} sa {1} dk kaldı",
+    "{0} of {1} downloaded": "{0} / {1} indirildi",
+    "Delete watched": "İzlenenleri sil",
+    "Copied": "Kopyalandı",
+    "Copy details": "Ayrıntıları kopyala",
+    "Try without hardware acceleration": "Donanım hızlandırması olmadan dene",
+    "Try the original": "Özgün dosyayı dene"
   });
 
   function turkishUi() {
@@ -1184,8 +1540,92 @@
     return /^tr(?:[-_]|$)/i.test(language);
   }
 
-  function uiText(label) {
-    return turkishUi() && Object.hasOwn(TURKISH_UI, label) ? TURKISH_UI[label] : label;
+  function uiText(label, ...values) {
+    const text = turkishUi() && Object.hasOwn(TURKISH_UI, label) ? TURKISH_UI[label] : label;
+    return values.length ? text.replace(/\{(\d+)\}/g, (token, index) => values[index] ?? token) : text;
+  }
+
+  const TURKISH_SETTINGS = {
+    accent: ["Vurgu rengi", "Logo, ilerleme çubukları, zaman çubuğu ve vurguların rengi."],
+    tvTorrents: ["Bu TV’de torrent oynat", "Kapalıyken torrentler debrid servisi veya bilgisayardaki yayın sunucusu üzerinden açılır. Bunlar yoksa her seferinde sorulur. Açıkken dx.bi TV torrentleri diğer paylaşanlara bağlanarak indirir."],
+    focusColour: ["Seçim vurgusu", "Kumandayla seçilen öğenin etrafındaki halkanın rengi."],
+    liteMode: ["Hafif mod", "Yavaş TV cihazlarında daha az ana sayfa satırı yükler, önizleme kartlarını ve keskin afişleri kapatır, geç ulaşan tuş basışlarını yok sayar. Otomatik mod 2 GB ve altındaki cihazlarda etkinleşir."],
+    forYou: ["İzlediklerinize göre", "Son izlediğiniz içeriğe göre ana sayfaya bir satır ekler. Çocuk profillerinde gösterilmez. TMDB anahtarı eklenirse önerileri TMDB’den alır."],
+    quickPlay: ["Tek tuşla oynat", "Oynat düğmesi veya bölüm seçimi en iyi kaynağı hemen başlatır. dx.bi seçiminizi hatırlar ve yeni debrid indirmesi başlatacak kaynakları atlar."],
+    quickPlayMemory: ["Kaynak seçimimi hatırla"],
+    quickPlayQuality: ["Seçilecek en yüksek çözünürlük"],
+    quickPlayFallback: ["Her zamanki kaynağım yoksa"],
+    streamRows: ["Sade kaynak listesi", "Her satırda çözünürlüğü, kaynağı, boyutu ve oynatmaya hazır olup olmadığını gösterir."],
+    builtInTheme: ["Yerleşik dx.bi teması", "dx.bi temasını ayrıca kurmadan kullanın. Ayarlar’daki Temalar bölümünde başka bir tema uyguladığınızda otomatik olarak devreden çıkar."],
+    videoRowsOnly: ["Ana sayfada yalnızca film, dizi ve anime satırları", "Debrid indirmeleri ve YouTube kanalları gibi diğer katalog satırlarını ana sayfada gizler. Bu kataloglar Keşfet’te görünür."],
+    billboard: ["Ana sayfada öne çıkanlar", "Ana sayfanın üstünde dönüşümlü bir tanıtım alanı gösterir."],
+    billboardSource: ["Öne çıkan içerikler"],
+    billboardInterval: ["Öne çıkanların değişme aralığı"],
+    previews: ["İçerik önizlemeleri", IN_TV ? "Bir içerik kısa süre seçili kalınca ayrıntı kartı gösterir." : "Fareyi bir içeriğin üzerinde beklettiğinizde ayrıntı kartı gösterir."],
+    ratings: ["Afişlerde puanlar", "Eklentilerdeki IMDb puanını afişe ekler. Eksik puanı Cinemeta tamamlar. Kitsu veya MyAnimeList kataloglarındaki animelerde Kitsu ya da AniList puanı görünür."],
+    animeTitles: ["Anime afişlerinde başlık", "Ana sayfa ve arama sonuçlarında anime adını afişin altına yazar."],
+    wideContinue: ["Geniş İzlemeye devam edin kartları", "İzlemeye devam edin satırını başlık görselli yatay kartlarla gösterir."],
+    playerExtras: ["Netflix tarzı oynatıcı kontrolleri", "10 saniye geri ve ileri düğmelerini, kontrol çubuğunda içerik adını ve oynatma durumunu gösterir."],
+    enhance: ["Görüntü iyileştirme", "GPU ile gerçek zamanlı çözünürlük artırma. Anime4K animeyi temizleyip keskinleştirir. Keskinleştirme, anime dışındaki yapımlar için uygundur. Otomatik mod içeriğe göre seçim yapar. Oynatıcıdaki ✨ düğmesinden de erişilebilir."],
+    seekPreviews: ["Zaman çubuğu önizlemeleri", "Fareyi zaman çubuğunda gezdirirken küçük önizlemeler gösterir. Görseller arka planda hazırlanır ve arabelleğe alma sırasında işlem duraklar."],
+    skipButtons: ["Jeneriği, özeti ve kapanış yazılarını atla", "Jeneriği atla ve Sonraki bölüm düğmelerini gösterir. Zaman bilgileri film ve dizilerde TheIntroDB’den, animelerde AniSkip’ten gelir."],
+    autoSkip: ["Otomatik atla"],
+    subtitleStyle: ["Altyazı biçimi", "Boyut ve konum Ayarlar → Oynatıcı’dan değiştirilir. Özgün ASS biçimi etkinse ASS altyazıları ve görüntü tabanlı altyazılar kendi görünümünü korur."],
+    subtitleFont: ["Altyazı yazı tipi", "Yerleşik oynatıcı için bu bilgisayarda yüklü bir yazı tipi seçin. Özgün ASS biçimi etkinse ASS altyazıları ve görüntü tabanlı altyazılar kendi görünümünü koruyabilir."],
+    subtitleCustomFont: ["Özel altyazı yazı tipi", "Yukarıdan Yüklü başka bir yazı tipi’ni seçin ve Tahoma veya Noto Naskh Arabic gibi bir yazı tipi adı girin. Varsayılan için boş bırakın."],
+    convertVideo: ["Bu bilgisayarın oynatamadığı videoları dönüştür", "Bazı bilgisayarlar HEVC/x265, 10 bit veya Dolby Vision kaynaklarını çözemez. Otomatik mod, bu kaynakları yayın sunucusunda dönüştürür ve oynatılamayan videoları yeniden dener."],
+    subtitlesStart: ["Video başladığında altyazılar", "Kapalıyken altyazıları oynatıcı menüsünden açabilirsiniz. Diğer seçenek Ayarlar → Oynatıcı’daki altyazı dilini kullanır. Orada dil seçtiğinizde bu tercih de etkinleşir."],
+    hdrSubtitles: ["HDR videolarda altyazı", "Saf beyaz altyazılar karanlık HDR sahnelerinde göz alabilir."],
+    pictureSound: ["Görüntü ve ses paneli", "Siyah şeritleri kaldırma, yakınlaştırma, konuşmaları belirginleştirme, gece modu, satıra tıklayarak altyazı eşitleme ve ikinci altyazı için oynatıcıya düğme ekler."],
+    streamStats: ["Kaynak istatistikleri", "Oynatıcıdaki bir düğmeyle veya D tuşuyla tüm kaynakların görüntü ve ses biçimini, arabelleğini, atlanan karelerini ve anlık indirme hızını gösterir."],
+    preloadNext: ["Sonraki bölümü önceden yükle", "Bir bölüm bitmek üzereyken sonraki bölümü daha hızlı başlatmak için aynı sürümden arka planda yüklemeye başlar. Yalnızca önbellekteki debrid bağlantıları veya kendi yayın sunucunuz kullanılır."],
+    watchedTitles: ["Keşfet, Arama ve Ana sayfada izlenenler", "İzlendi işaretlerinizi kullanır. İzlemeye devam edin ve Kitaplık bölümlerini etkilemez."],
+    librarySort: ["Kitaplıkta sıralama ve tür filtresi", "Kitaplığa yıl ve puan sıralaması ile tür filtresi ekler."],
+    reviews: ["İçerik sayfalarında incelemeler", "IMDb puanının yanına Rotten Tomatoes ve Metacritic puanlarını ekler. İncelemeler düğmesi, eleştirmen görüşlerini Wikidata ve Vikipedi’den hesapsız getirir."],
+    tmdbKey: ["İncelemeler için TMDB anahtarı (isteğe bağlı)", "İzleyici incelemelerini ekler. themoviedb.org adresinde ücretsiz hesap açıp Ayarlar → API bölümündeki API anahtarını veya okuma erişim belirtecini girin. Bilgi yalnızca TMDB’ye gönderilir."],
+    mdblistKey: ["İncelemeler için MDBList anahtarı (isteğe bağlı)", "Rotten Tomatoes izleyici, Letterboxd ve Trakt puanlarını günceller. Ücretsiz kullanım günde 1.000 içeriktir. mdblist.com adresinde Tercihler → API anahtarı bölümünden anahtarı alın. Bilgi yalnızca MDBList’e gönderilir."],
+    trailers: ["Önizleme kartlarında fragman", "Fareyi içerik üzerinde beklettiğinizde sessiz fragman oynatır. Sesi açmak için hoparlöre tıklayın."],
+    trailerDelay: ["Fragman gecikmesi", "Önizleme kartında fragmanın ne zaman başlayacağını belirler. YouTube fragmanının açılması en az yaklaşık 4 saniye sürer."],
+    upNext: ["Sonraki bölüm geri sayımı", "Kapanış yazıları başladığında bir kart geri sayar ve sonraki bölümü oynatır."],
+    fillerGuide: ["Anime dolgu bölüm rehberi", "Uzun animelerde dolgu ve karma bölümleri animefillerlist.com verisiyle işaretler ve dolgu bölümleri soluk gösterir."],
+    skipFiller: ["Dolgu bölümlerini atla", "Sonraki bölüm özelliği aynı sürümden ana hikâyeyi sürdüren bölüme geçer."],
+    newEpisodes: ["Yeni bölüm rozetleri", "Kitaplığınızdaki dizilerde yayımlandığından beri izlemediğiniz bölümleri işaretler."],
+    airingRow: ["Bu hafta yayımlananlar", "Kitaplığınızdaki dizilerin yaklaşan bölümlerini geri sayımla ana sayfada gösterir."],
+    rememberPlayback: ["Ses düzeyi ve hızı hatırla", "Her kaynak en son kullandığınız ses düzeyi ve hızla başlar."],
+    playerKeys: ["Ek klavye kısayolları", "0–9 tuşları videonun %0–90 aralığına atlar. ? tuşu bütün kısayolları gösterir."],
+    watchStats: ["İzleme istatistikleri", "Bu bilgisayardaki izleme sürenizi ölçer. Profil menüsü → İstatistikleriniz bölümünden bakabilirsiniz."],
+    whoIsWatching: ["Kim izliyor?", "Birden çok izleyici varsa başlangıçta profil seçtirir. Her profilin kitaplığı, istatistikleri, ses düzeyi ve birlikte izleme adı ayrıdır."],
+    pip: ["Resim içinde resim düğmesi", "Başka uygulamalarla çalışırken küçük bir pencerede izlemeye devam edin. dx.bi içinde gezinirken de oynatma sürer."],
+    addonTools: ["Eklenti sıralaması ve yedekleme", "Eklentiler sayfasına eklentilerin kaynak ve katalog sırasını değiştirme, yedekleme ve geri yükleme düğmesi ekler."],
+    externalPlayer: ["mpv / VLC ile aç düğmesi", "mpv veya VLC yüklüyse kaynağı bu oynatıcılara gönderir. Bir dosya burada takılırsa veya açılmazsa daha fazla biçimi destekleyen bu oynatıcıları deneyebilirsiniz."],
+    playerClock: ["Oynatıcıda saati göster", "Kontroller açıkken sağ üstte saati ve içeriğin bitiş saatini gösterir."],
+    posterAccent: ["Her içeriğin renklerini kullan", "İçerik sayfasında ve oynatıcıda düğmeler ve zaman çubuğu afişten renk alır. Kapalıyken seçtiğiniz vurgu rengi kullanılır."],
+    crispPosters: ["Daha keskin afişler", "Ekran uygunsa daha büyük afişler yükler. TV’de gezinmeyi yavaşlatmamak için yalnızca seçili afişi iyileştirir."],
+    myList: ["Ana sayfada Listem", "Kitaplığınızı İzlemeye devam edin altında bir satır olarak gösterir."],
+    remainingTime: ["Kalan süreyi göster", "Oynatıcı saati geri sayar. Tekrar geçen süreyi görmek için saate tıklayın."],
+    streamTools: ["Kaynak sıralama ve filtreleri", "Kaynakları çözünürlük, paylaşan sayısı veya boyuta göre sıralar. Çözünürlük, dil, kaynak, sağlayıcı, hazır olma ve HDR filtrelerini sunar."],
+    watchParty: ["Birlikte izle", "Kişiler düğmesinden bir oturum başlatın ve kodu arkadaşlarınızla paylaşın. Herkes içeriği kendi eklentileri ve debrid hesabından açar. Oynatma, duraklatma ve ileri sarma eşzamanlıdır. Arabelleğe alma beklenir; sohbet ve tepkiler uçtan uca şifrelidir. Hesap gerekmez."],
+    partyFollow: ["Birlikte izle: oturum sahibini takip et", "Oturum sahibinin açtığı içeriği, sonraki bölüm dahil, kendi eklentilerinizde aynı sürümü seçerek açar."],
+    partyActivity: ["Birlikte izle: oynatıcıda sohbet ve etkinlik", "Mesajları, tepkileri ve kimin duraklattığını veya ileri sardığını videonun üzerinde kısa süre gösterir."],
+    partySounds: ["Birlikte izle: sesler", "Katılma, ayrılma ve mesajlarda hafif bir ses çalar."],
+    splash: ["Açılış animasyonu", "Uygulama her başladığında bir kez oynar."],
+    introSound: ["Açılış sesi", "Açılış animasyonunun müziğini çalar."],
+    profileSync: ["İzleyici profillerini cihazlar arasında eşitle", "Varsayılan olarak kapalıdır. İki veya daha fazla izleyici olduğunda profiller, kitaplıklar, gizli içerikler ve ana sayfa dx.bi eşitleme sunucusu üzerinden Stremio hesabınızı takip eder. Sunucu hesabı tanımak için Stremio oturum anahtarını Stremio API’sine iletir. Anahtar kaydedilmez; yalnızca hesap kimliği ve bir özet saklanır. Ebeveyn PIN’i cihazda kalır. Sunucu kodu: github.com/notdxbi/dxbi-stremio/tree/main/tools/profile-sync"],
+    uiSounds: ["Arayüz sesleri", "Sekmeler, içerik açma, önizlemeler, Listem, oynatıcı ve klavyeyle gezinme için hafif sesler çalar."],
+    soundVolume: ["Ses düzeyi", "Açılış ve arayüz seslerinin düzeyi."],
+  };
+
+  function turkishSetting(option) {
+    const [label, description] = TURKISH_SETTINGS[option.key] || [option.label, option.description];
+    return {
+      label,
+      ...(description && { description }),
+      group: TURKISH_UI[option.group] || option.group,
+      ...(option.options && { options: option.options.map((choice) => ({
+        ...choice,
+        label: TURKISH_UI[choice.label] || choice.label,
+      })) }),
+    };
   }
 
   function mergeMetadata(base, details) {
@@ -1464,11 +1904,11 @@
     if (!row.querySelector(":scope > .dx-arrow")) {
       const prev = document.createElement("button");
       prev.className = "dx-arrow dx-arrow-prev is-hidden";
-      prev.setAttribute("aria-label", "Previous");
+      prev.setAttribute("aria-label", uiText("Previous"));
       prev.innerHTML = ICONS.chevronLeft;
       const next = document.createElement("button");
       next.className = "dx-arrow dx-arrow-next";
-      next.setAttribute("aria-label", "Next");
+      next.setAttribute("aria-label", uiText("Next"));
       next.innerHTML = ICONS.chevronRight;
       const pages = document.createElement("div");
       pages.className = "dx-row-pages";
@@ -2138,7 +2578,7 @@
     paintList(button) {
       const on = this.library.ids.has(button.dataset.id);
       button.innerHTML = on ? ICONS.check : ICONS.plus;
-      button.setAttribute("aria-label", on ? "Remove from My List" : "Add to My List");
+      button.setAttribute("aria-label", on ? uiText("Remove from My List") : uiText("Add to My List"));
       button.dataset.tip = on ? "Remove from My List" : "Add to My List";
     },
 
@@ -2170,11 +2610,11 @@
         </div>
         <div class="dx-preview-body">
           <div class="dx-preview-actions">
-            <button class="dx-round is-primary" data-href="${esc(playHref)}" aria-label="Play" data-tip="Play">${ICONS.playSmall}</button>
+            <button class="dx-round is-primary" data-href="${esc(playHref)}" aria-label="${esc(uiText("Play"))}" data-tip="${esc(uiText("Play"))}">${ICONS.playSmall}</button>
             <button class="dx-round" data-list data-id="${esc(info.id)}" data-type="${esc(info.type)}" data-name="${esc(name)}" data-poster="${esc(info.poster)}"></button>
-            ${info.canDismiss ? `<button class="dx-round is-end dx-remove" data-dismiss aria-label="Remove from Continue Watching" data-tip="Remove from Continue Watching">${ICONS.remove}</button>` : ""}
-            <button class="dx-round" data-hide aria-label="Hide this title" data-tip="Hide this title">${ICONS.eyeOff}</button>
-            <button class="dx-round${info.canDismiss ? "" : " is-end"}" data-href="${esc(href)}" aria-label="More info" data-tip="Episodes &amp; info">${ICONS.chevronDown}</button>
+            ${info.canDismiss ? `<button class="dx-round is-end dx-remove" data-dismiss aria-label="${esc(uiText("Remove from Continue Watching"))}" data-tip="${esc(uiText("Remove from Continue Watching"))}">${ICONS.remove}</button>` : ""}
+            <button class="dx-round" data-hide aria-label="${esc(uiText("Hide this title"))}" data-tip="${esc(uiText("Hide this title"))}">${ICONS.eyeOff}</button>
+            <button class="dx-round${info.canDismiss ? "" : " is-end"}" data-href="${esc(href)}" aria-label="${esc(uiText("More info"))}" data-tip="${esc(uiText("Episodes & info"))}">${ICONS.chevronDown}</button>
           </div>
           <div class="dx-preview-facts">${facts}</div>
           ${genres.length ? `<div class="dx-preview-genres">${genres.map((g) => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
@@ -3798,7 +4238,7 @@
       if (row && isSeries && !next) {
         const b = document.createElement("div");
         b.className = "dx-seek dx-next";
-        b.title = "Next episode";
+        b.title = uiText("Next episode");
         b.setAttribute("role", "button");
         b.innerHTML = ICONS.nextEp;
         b.addEventListener("click", (e) => {
@@ -3892,7 +4332,7 @@
       if (existing) return;
       const b = document.createElement("div");
       b.className = "dx-seek dx-pip";
-      b.title = "Picture-in-picture";
+      b.title = uiText("Picture-in-picture");
       b.setAttribute("role", "button");
       b.innerHTML = ICONS.pip;
       b.addEventListener("click", (e) => {
@@ -3923,7 +4363,7 @@
         if (!which || row.querySelector(":scope > .dx-external") || !row.isConnected) return;
         const b = document.createElement("div");
         b.className = "dx-seek dx-external";
-        b.title = `Open in ${which === "mpv" ? "mpv" : "VLC"}`;
+        b.title = uiText("Open in {0}", which === "mpv" ? "mpv" : "VLC");
         b.setAttribute("role", "button");
         b.innerHTML = ICONS.external;
         b.addEventListener("click", (e) => {
@@ -3962,7 +4402,7 @@
     seekButton(dir) {
       const b = document.createElement("div");
       b.className = `dx-seek ${dir < 0 ? "dx-seek-back" : "dx-seek-fwd"}`;
-      b.title = dir < 0 ? "Back 10 seconds" : "Forward 10 seconds";
+      b.title = dir < 0 ? uiText("Back 10 seconds") : uiText("Forward 10 seconds");
       b.setAttribute("role", "button");
       b.innerHTML = dir < 0 ? ICONS.rewind10 : ICONS.forward10;
       b.addEventListener("click", (e) => {
@@ -4613,7 +5053,7 @@
       html += `<button type="button" class="dx-sb-btn dx-sb-sort${this.open === "sort" ? " is-open" : ""}" data-menu="sort">${ICONS.sort}${esc(uiText(sortLabel))}${ICONS.chevronDown}</button>`;
       html += `<span class="dx-sb-div"></span>`;
       if (f.quality.length > 1) html += chip("quality", "Quality", active.quality.map((v) => uiText(label("quality", v))));
-      if (f.lang.length > 1) html += chip("lang", "Language", active.lang.map(uiText));
+      if (f.lang.length > 1) html += chip("lang", "Language", active.lang.map((label) => uiText(label)));
       if (f.source.length > 1) html += chip("source", "Source", active.source.map((v) => uiText(label("source", v))));
       if (f.provider.length > 1) html += chip("provider", "Provider", active.provider);
       if (f.instant && f.instant < total) html += `<button type="button" class="dx-sb-btn dx-sb-toggle${s.instant ? " is-on" : ""}" data-toggle="instant">⚡ ${esc(uiText("Instant"))}</button>`;
@@ -5627,7 +6067,7 @@
       b.className = "dx-seek dx-enh-btn";
       b.setAttribute("role", "button");
       b.innerHTML = ICONS.enhance;
-      b.title = "Picture enhancement";
+      b.title = uiText("Picture enhancement");
       b.addEventListener("click", (e) => {
         e.stopPropagation();
         const order = ["off", "auto", "sharpen", "anime", "anime-fast"];
@@ -7535,17 +7975,17 @@
           </div>
           <div class="dxp-body">
             <div>
-              <div class="dxp-label">Your name</div>
-              <input class="dxp-input dxp-name" maxlength="24" placeholder="What should friends see?" value="${esc(name)}">
+              <div class="dxp-label">${esc(uiText("Your name"))}</div>
+              <input class="dxp-input dxp-name" maxlength="24" placeholder="${esc(uiText("What should friends see?"))}" value="${esc(name)}">
             </div>
-            <button class="dxp-btn is-primary is-wide" data-act="create">${PARTY_ICONS.party}Start a party</button>
-            <div class="dxp-or">or join one</div>
+            <button class="dxp-btn is-primary is-wide" data-act="create">${PARTY_ICONS.party}${esc(uiText("Start a party"))}</button>
+            <div class="dxp-or">${esc(uiText("or join one"))}</div>
             <div class="dxp-row">
-              <input class="dxp-input is-code dxp-join-code" maxlength="14" placeholder="Party code" spellcheck="false">
-              <button class="dxp-btn" data-act="join">Join</button>
+              <input class="dxp-input is-code dxp-join-code" maxlength="14" placeholder="${esc(uiText("Party code"))}" spellcheck="false">
+              <button class="dxp-btn" data-act="join">${esc(uiText("Join"))}</button>
             </div>
-            ${last ? `<button class="dxp-btn is-ghost is-wide" data-act="rejoin-last">Rejoin last party · ${esc(prettyCode(last))}</button>` : ""}
-            <div class="dxp-note">${PARTY_ICONS.lock}<span>End-to-end encrypted with the party code. Everyone streams from their own addons and debrid account — your links and API keys are never shared.</span></div>
+            ${last ? `<button class="dxp-btn is-ghost is-wide" data-act="rejoin-last">${esc(uiText("Rejoin last party ·"))} ${esc(prettyCode(last))}</button>` : ""}
+            <div class="dxp-note">${PARTY_ICONS.lock}<span>${esc(uiText("End-to-end encrypted with the party code. Everyone streams from their own addons and debrid account — your links and API keys are never shared."))}</span></div>
           </div>`;
       },
 
@@ -7559,66 +7999,66 @@
         let nowHtml = "";
         if (media) {
           const here = local.videoId() === media.videoId;
-          const when = `${s.playing ? "Playing" : "Paused"} · ${formatClock(party.expected())}`;
+          const when = `${uiText(s.playing ? "Playing" : "Paused")} · ${formatClock(party.expected())}`;
           nowHtml = `
             <div>
-              <div class="dxp-label">Now watching</div>
+              <div class="dxp-label">${esc(uiText("Now watching"))}</div>
               <div class="dxp-now">
                 ${media.poster ? `<img src="${esc(media.poster)}" alt="">` : ""}
-                <div class="dxp-now-text"><b>${esc(media.title || "Untitled")}</b><span>${esc(when)}</span></div>
-                ${!here ? `<button class="dxp-btn is-primary" data-act="rejoin">${isHost ? "Resume" : "Join"}</button>` : ""}
+                <div class="dxp-now-text"><b>${esc(media.title || uiText("Untitled"))}</b><span>${esc(when)}</span></div>
+                ${!here ? `<button class="dxp-btn is-primary" data-act="rejoin">${esc(uiText(isHost ? "Resume" : "Join"))}</button>` : ""}
               </div>
             </div>`;
         } else {
-          nowHtml = `<div class="dxp-note"><span>${isHost ? "Play anything — everyone in the party will open it with you." : "Waiting for the host to play something…"}</span></div>`;
+          nowHtml = `<div class="dxp-note"><span>${esc(uiText(isHost ? "Play anything — everyone in the party will open it with you." : "Waiting for the host to play something…"))}</span></div>`;
         }
         const memberHtml = members.map((m) => {
           const st = m.status || {};
           let line = "Browsing";
           if (st.where === "player") {
             if (media && st.videoId === media.videoId) line = st.stalled ? "Buffering…" : st.synced ? "Watching · in sync" : "Joining…";
-            else line = st.title ? `Watching ${st.title}` : "Watching something else";
+            else line = st.title ? uiText("Watching {0}", st.title) : "Watching something else";
           }
           const initial = esc((m.name || "?").trim().charAt(0).toUpperCase() || "?");
           const role = party.role(m.id);
           const actions = m.self || !party.owned ? "" : [
-            party.creator ? `<button class="dxp-mini" data-act="${party.roster.mods.includes(m.id) ? "unmod" : "mod"}" data-id="${esc(m.id)}">${party.roster.mods.includes(m.id) ? "Remove mod" : "Make mod"}</button>` : "",
-            party.mayRemove(m.id) ? `<button class="dxp-mini is-danger" data-act="remove" data-id="${esc(m.id)}">Remove</button>` : "",
+            party.creator ? `<button class="dxp-mini" data-act="${party.roster.mods.includes(m.id) ? "unmod" : "mod"}" data-id="${esc(m.id)}">${esc(uiText(party.roster.mods.includes(m.id) ? "Remove mod" : "Make mod"))}</button>` : "",
+            party.mayRemove(m.id) ? `<button class="dxp-mini is-danger" data-act="remove" data-id="${esc(m.id)}">${esc(uiText("Remove"))}</button>` : "",
           ].join("");
           return `<div class="dxp-member">
             <div class="dxp-avatar" style="background:${avatarColour(m.id)}">${initial}</div>
-            <div class="dxp-member-name">${esc(m.name || "Friend")}${m.self ? " (you)" : ""}${m.id === host ? PARTY_ICONS.crown : ""}${role ? `<i class="dxp-role">${role}</i>` : ""}<span>${esc(line)}</span></div>
+            <div class="dxp-member-name">${esc(m.name || uiText("Friend"))}${m.self ? esc(uiText(" (you)")) : ""}${m.id === host ? PARTY_ICONS.crown : ""}${role ? `<i class="dxp-role">${role}</i>` : ""}<span>${esc(uiText(line))}</span></div>
             ${actions}
           </div>`;
         }).join("");
         return `
           <div class="dxp-head">
-            <div class="dxp-title">Watch party<small><span class="dxp-status"><i class="dxp-dot${up ? "" : " is-off"}"></i>${party.connecting ? "Connecting…" : up ? `Connected · ${members.length} watching` : "Reconnecting…"}</span></small></div>
+            <div class="dxp-title">${esc(uiText("Watch party"))}<small><span class="dxp-status"><i class="dxp-dot${up ? "" : " is-off"}"></i>${esc(party.connecting ? uiText("Connecting…") : up ? uiText("Connected · {0} watching", members.length) : uiText("Reconnecting…"))}</span></small></div>
             <div class="dxp-x" data-act="close">${PARTY_ICONS.close}</div>
           </div>
           <div class="dxp-body">
             <div>
-              <div class="dxp-label">Party code — send it to friends</div>
-              <div class="dxp-code"><b>${esc(prettyCode(party.code))}</b><button class="dxp-btn" data-act="copy">${PARTY_ICONS.copy}Copy</button></div>
+              <div class="dxp-label">${esc(uiText("Party code — send it to friends"))}</div>
+              <div class="dxp-code"><b>${esc(prettyCode(party.code))}</b><button class="dxp-btn" data-act="copy">${PARTY_ICONS.copy}${esc(uiText("Copy"))}</button></div>
             </div>
             ${nowHtml}
             <div>
-              <div class="dxp-label">People</div>
+              <div class="dxp-label">${esc(uiText("People"))}</div>
               <div class="dxp-members">${memberHtml}</div>
               ${!party.owned ? "" : party.creator
-                ? `<button class="dxp-btn is-ghost is-wide dxp-control" data-act="open">${party.roster.open ? "Everyone can control · change to host and mods" : "Host and mods control · let everyone control"}</button>`
-                : `<div class="dxp-note"><span>${party.mayControl(party.me) ? "You can control playback." : party.roster.open ? "Everyone can control playback." : "The host and mods control playback."}</span></div>`}
+                ? `<button class="dxp-btn is-ghost is-wide dxp-control" data-act="open">${esc(uiText(party.roster.open ? "Everyone can control · change to host and mods" : "Host and mods control · let everyone control"))}</button>`
+                : `<div class="dxp-note"><span>${esc(uiText(party.mayControl(party.me) ? "You can control playback." : party.roster.open ? "Everyone can control playback." : "The host and mods control playback."))}</span></div>`}
             </div>
             <div>
-              <div class="dxp-label">Chat</div>
+              <div class="dxp-label">${esc(uiText("Chat"))}</div>
               <div class="dxp-chat"></div>
             </div>
             <div class="dxp-reacts">${REACTIONS.map((r) => `<div class="dxp-react" data-react="${r}">${r}</div>`).join("")}</div>
             <div class="dxp-row">
-              <input class="dxp-input dxp-say" maxlength="300" placeholder="Say something…">
-              <button class="dxp-btn dxp-send" data-act="say" title="Send">${PARTY_ICONS.send}</button>
+              <input class="dxp-input dxp-say" maxlength="300" placeholder="${esc(uiText("Say something…"))}">
+              <button class="dxp-btn dxp-send" data-act="say" title="${esc(uiText("Send"))}">${PARTY_ICONS.send}</button>
             </div>
-            <button class="dxp-btn is-ghost is-wide" data-act="leave">Leave party</button>
+            <button class="dxp-btn is-ghost is-wide" data-act="leave">${esc(uiText("Leave party"))}</button>
           </div>`;
       },
 
@@ -7871,8 +8311,9 @@
       const el = document.createElement("div");
       el.className = "dxw-settings";
       let group = "";
-      let html = '<div class="dxw-head"><h2>DX.BI</h2><span>Saved in this browser</span></div>';
-      for (const o of SCHEMA) {
+      let html = `<div class="dxw-head"><h2>DX.BI</h2><span>${esc(uiText("Saved in this browser"))}</span></div>`;
+      for (const option of SCHEMA) {
+        const o = turkishUi() ? { ...option, ...turkishSetting(option) } : option;
         // (Stremio Enhanced can do what a browser can't: there every option is shown)
         if (o.tvOnly || (!API && this.HIDDEN.has(o.key))) continue;
         if (o.group !== group) { group = o.group; html += `<h3 class="dxw-group">${esc(group)}</h3>`; }
@@ -9100,7 +9541,7 @@
       if (/not supported|does not support|decod/i.test(label.textContent) && settings.convertVideo !== "off" && !convert.active() && !convert.retried.has(location.hash)) {
         const note = document.createElement("div");
         note.className = "dxe-playhelp";
-        note.innerHTML = "<p>Converting it so this PC can play it…</p>";
+        note.innerHTML = `<p>${esc(uiText("Converting it so this PC can play it…"))}</p>`;
         label.after(note);
         this.el = note;
         fetch(streamingServerUrl() + "/settings", { signal: AbortSignal.timeout(2500) })
@@ -9119,7 +9560,7 @@
       }
       const el = document.createElement("div");
       el.className = "dxe-playhelp";
-      el.innerHTML = '<p>Checking what went wrong…</p><div class="dxe-playhelp-btns"><button class="dxe-btn is-primary" data-act="back">Pick another stream</button></div>';
+      el.innerHTML = `<p>${esc(uiText("Checking what went wrong…"))}</p><div class="dxe-playhelp-btns"><button class="dxe-btn is-primary" data-act="back">${esc(uiText("Pick another stream"))}</button></div>`;
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         const act = e.target.closest("[data-act]")?.dataset.act;
@@ -9237,7 +9678,7 @@
 
     copyReport(button) {
       const text = this.reportText();
-      const done = () => { button.textContent = "Copied"; setTimeout(() => { button.textContent = "Copy details"; }, 2000); };
+      const done = () => { button.textContent = uiText("Copied"); setTimeout(() => { button.textContent = uiText("Copy details"); }, 2000); };
       navigator.clipboard.writeText(text).then(done, () => {
         const ta = Object.assign(document.createElement("textarea"), { value: text });
         document.body.append(ta);
@@ -9256,19 +9697,25 @@
       let fixHardware = false;
       let tryOriginal = false;
       if (!serverUp) {
-        text = `<b>Stremio's streaming server isn't running.</b> Torrents, and files the built-in player can't open by itself (MKV, HEVC/x265, Dolby Vision), need it. Restart ${APP_NAME} and accept its streaming server setup: on Windows, choosing <i>Stremio Service</i> is easiest. Settings → Streaming shows whether it's online.`;
+        text = turkishUi()
+          ? `<b>Stremio yayın sunucusu çalışmıyor.</b> Torrentler ve yerleşik oynatıcının tek başına açamadığı dosyalar (MKV, HEVC/x265, Dolby Vision) için sunucu gerekir. ${esc(APP_NAME)} uygulamasını yeniden başlatın ve sunucu kurulumunu tamamlayın. Sunucunun durumunu Ayarlar → Yayın altında görebilirsiniz.`
+          : `<b>Stremio's streaming server isn't running.</b> Torrents, and files the built-in player can't open by itself (MKV, HEVC/x265, Dolby Vision), need it. Restart ${APP_NAME} and accept its streaming server setup: on Windows, choosing <i>Stremio Service</i> is easiest. Settings → Streaming shows whether it's online.`;
       } else if (/not supported|does not support|decod/i.test(message)) {
         if (convert.active()) {
           const why = await this.diagnoseConversion(serverSettings);
           if (why.kind === "hardware") {
             fixHardware = true;
-            text = `<b>Stremio's streaming server couldn't convert this video.</b> It's set to convert with hardware acceleration (<i>${esc(why.profile)}</i>), which often doesn't work on a PC's graphics card or driver. Converting without it is slower but works everywhere. (Settings → Streaming → Transcode profile.)`;
+            text = turkishUi()
+              ? `<b>Stremio yayın sunucusu bu videoyu dönüştüremedi.</b> Donanım hızlandırması (<i>${esc(why.profile)}</i>) ekran kartı veya sürücüyle uyumsuz olabilir. Hızlandırma olmadan dönüştürmeyi deneyin (Ayarlar → Yayın → Dönüştürme profili).`
+              : `<b>Stremio's streaming server couldn't convert this video.</b> It's set to convert with hardware acceleration (<i>${esc(why.profile)}</i>), which often doesn't work on a PC's graphics card or driver. Converting without it is slower but works everywhere. (Settings → Streaming → Transcode profile.)`;
           } else if (why.kind === "dll") {
             text = IN_APP
               ? `<b>Windows can't start the streaming server's video tool (ffprobe): a file it needs is missing.</b> Restart ${APP_NAME}: when it starts, it checks the streaming server's ffmpeg and ffprobe and replaces copies that can't run, including the ones Stremio Service's Windows download comes with. If you've installed ffmpeg yourself (it's used first when it's on your PATH), remove or update it. Meanwhile, open this one in mpv or VLC.`
               : `<b>Windows can't start the streaming server's video tool (ffprobe): a file it needs is missing.</b> If you use <i>Stremio Service</i>, its Windows download comes without the files its ffprobe needs: the dx.bi app repairs that by itself, or choose server.js when ${APP_NAME} starts instead. With server.js, close ${APP_NAME} and delete <i>ffmpeg.exe</i> and <i>ffprobe.exe</i> in <i>%APPDATA%\\stremio-enhanced\\streamingserver</i> so fresh copies are downloaded. If you've installed ffmpeg yourself (it's used first when it's on your PATH), remove or update it. Meanwhile, open this one in mpv or VLC.`;
           } else if (why.kind === "source") {
-            text = `<b>The streaming server couldn't open this link.</b> Converting means the streaming server reads the file itself, and this source didn't let it: some only answer browsers, and links can expire. ${convert.wasGuess() ? "Try it as it is, pick" : "Pick"} another release, or open this one in mpv or VLC.`;
+            text = turkishUi()
+              ? `<b>Yayın sunucusu bu bağlantıyı açamadı.</b> Bazı kaynaklar yalnızca tarayıcılara yanıt verir ya da bağlantının süresi dolmuş olabilir. ${convert.wasGuess() ? "Özgün dosyayı deneyin, başka" : "Başka"} bir kaynak seçin veya mpv ya da VLC ile açın.`
+              : `<b>The streaming server couldn't open this link.</b> Converting means the streaming server reads the file itself, and this source didn't let it: some only answer browsers, and links can expire. ${convert.wasGuess() ? "Try it as it is, pick" : "Pick"} another release, or open this one in mpv or VLC.`;
           } else if (why.kind === "converter") {
             text = `<b>Stremio's streaming server couldn't convert this video.</b> Its converter (ffmpeg) failed or is missing. Restart ${APP_NAME}${IN_APP ? ", which checks the converter when it starts and replaces a copy that can't run" : ""}. Meanwhile pick an x264/H.264 or WEB-DL release, or open this one in mpv or VLC.`;
           } else if (convert.wasGuess()) {
@@ -9276,13 +9723,19 @@
             tryOriginal = true;
             text = "<b>Converting this release didn't work.</b> dx.bi converted it before trying it, because it looked like 10-bit HEVC and this computer seemed unable to play that. Try it as it is, pick another release (x264/H.264 or WEB-DL are the safest), or open it in mpv or VLC.";
           } else {
-            text = "<b>This release can't play here, even converted.</b> The file may be damaged or in an unusual format. Pick another release (x264/H.264 or WEB-DL are the safest), or open this one in mpv or VLC.";
+            text = turkishUi()
+              ? "<b>Bu kaynak dönüştürüldükten sonra da oynatılamadı.</b> Dosya bozuk veya alışılmadık bir biçimde olabilir. Başka bir kaynak (x264/H.264 veya WEB-DL) seçin ya da mpv veya VLC ile açın."
+              : "<b>This release can't play here, even converted.</b> The file may be damaged or in an unusual format. Pick another release (x264/H.264 or WEB-DL are the safest), or open this one in mpv or VLC.";
           }
         } else {
-          text = "<b>This release can't play in the built-in player on this computer.</b> It's usually the format (HEVC/x265, Dolby Vision or DTS audio). Pick a release marked x264/H.264 or WEB-DL, or open this one in mpv or VLC.";
+          text = turkishUi()
+            ? "<b>Bu kaynak yerleşik oynatıcıda açılamıyor.</b> Sorun genellikle biçimden kaynaklanır (HEVC/x265, Dolby Vision veya DTS ses). x264/H.264 ya da WEB-DL bir kaynak seçin veya mpv ya da VLC ile açın."
+            : "<b>This release can't play in the built-in player on this computer.</b> It's usually the format (HEVC/x265, Dolby Vision or DTS audio). Pick a release marked x264/H.264 or WEB-DL, or open this one in mpv or VLC.";
         }
       } else {
-        text = "<b>This stream didn't load.</b> The source may be offline or still caching. Try another release.";
+        text = turkishUi()
+          ? "<b>Bu kaynak yüklenemedi.</b> Kaynak çevrimdışı olabilir veya hâlâ önbelleğe alınıyor olabilir. Başka bir kaynak deneyin."
+          : "<b>This stream didn't load.</b> The source may be offline or still caching. Try another release.";
       }
       // Whatever went wrong converted, a release converted on a guess hasn't been tried as it is
       if (serverUp && !fixHardware && convert.wasGuess()) tryOriginal = true;
@@ -9485,7 +9938,7 @@
       }
       this.current = seg;
       // on a finale there's no next episode, so the credits button just skips them
-      const label = seg.type === "credits" && isSeriesRoute() && nextEpisode.has() ? "Next Episode" : SKIP_LABEL[seg.type];
+      const label = uiText(seg.type === "credits" && isSeriesRoute() && nextEpisode.has() ? "Next Episode" : SKIP_LABEL[seg.type]);
       if (this.btn.dataset.label !== label) {
         this.btn.dataset.label = label;
         this.btn.innerHTML = `<span>${label}</span>${ICONS.nextEp}`;
@@ -9602,8 +10055,8 @@
       if (!this.info || root.querySelector(":scope > .dx-mini-ui")) return;
       const ui = document.createElement("div");
       ui.className = "dx-mini-ui";
-      ui.innerHTML = `<div class="dx-mini-top"><button class="dx-mini-btn is-expand" title="Back to dx.bi">${ICONS.expand}</button><button class="dx-mini-btn is-close" title="Close">${ICONS.close}</button></div>` +
-        `<button class="dx-mini-btn is-play" title="Play / pause">${ICONS.pause}</button><div class="dx-mini-line"><i></i></div><div class="dx-mini-grip" title="Drag to resize"></div>`;
+      ui.innerHTML = `<div class="dx-mini-top"><button class="dx-mini-btn is-expand" title="Back to dx.bi">${ICONS.expand}</button><button class="dx-mini-btn is-close" title="${esc(uiText("Close"))}">${ICONS.close}</button></div>` +
+        `<button class="dx-mini-btn is-play" title="${esc(uiText("Play / pause"))}">${ICONS.pause}</button><div class="dx-mini-line"><i></i></div><div class="dx-mini-grip" title="Drag to resize"></div>`;
       const video = () => root.querySelector("video");
       const play = ui.querySelector(".is-play");
       const line = ui.querySelector(".dx-mini-line i");
@@ -9756,8 +10209,8 @@
         return `<div class="dxe-row" draggable="true" data-i="${i}">
           <span class="dxe-num">${i + 1}</span>${logo}
           <div class="dxe-name">${esc(m.name || host || "Addon")}<span>${esc(host)}</span></div>
-          <div class="dxe-move" data-act="up" title="Move up">${ICONS.chevronUp}</div>
-          <div class="dxe-move" data-act="down" title="Move down">${ICONS.chevronDown}</div>
+          <div class="dxe-move" data-act="up" title="${esc(uiText("Move up"))}">${ICONS.chevronUp}</div>
+          <div class="dxe-move" data-act="down" title="${esc(uiText("Move down"))}">${ICONS.chevronDown}</div>
         </div>`;
       }).join("");
       list.querySelectorAll("img.dxe-logo").forEach((img) => img.addEventListener("error", () => {
@@ -10948,23 +11401,23 @@
       const tiles = v.list.map((x) => `
         <div class="dxe-who-opts">
         <button class="dxe-who-tile${x.id === v.current ? " is-current" : ""}" data-viewer="${esc(x.id)}">
-          <span class="dxe-who-avatar" style="background:${esc(x.colour)}">${esc(initials(x.name))}${this.managing ? `<i data-edit="${esc(x.id)}" title="Rename">${ICONS.pencil}</i>` : ""}${level(x) ? `<b class="dxe-who-kids">Kids</b>` : ""}</span>
+          <span class="dxe-who-avatar" style="background:${esc(x.colour)}">${esc(initials(x.name))}${this.managing ? `<i data-edit="${esc(x.id)}" title="${esc(uiText("Rename"))}">${ICONS.pencil}</i>` : ""}${level(x) ? `<b class="dxe-who-kids">Kids</b>` : ""}</span>
           <span class="dxe-who-name">${esc(x.name)}</span>
         </button>
-        ${this.managing ? `<button class="dxe-who-opt" data-kids="${esc(x.id)}" title="${esc(level(x) ? level(x).note : "Everything shows")}">Kids: ${esc(level(x) ? level(x).label : "Off")}</button>
-          <button class="dxe-who-opt" data-hiddenlist="${esc(x.id)}">Hidden titles (${(store.get(`hidden:${x.id}`, null) || []).length})</button>
-          ${v.list.length > 1 ? `<button class="dxe-who-opt dxe-who-del" data-del="${esc(x.id)}">${this.confirming === x.id ? "Press again to remove" : "Remove"}</button>` : ""}` : ""}
+        ${this.managing ? `<button class="dxe-who-opt" data-kids="${esc(x.id)}" title="${esc(level(x) ? level(x).note : "Everything shows")}">${esc(uiText("Kids: {0}", level(x) ? level(x).label : uiText("Off")))}</button>
+          <button class="dxe-who-opt" data-hiddenlist="${esc(x.id)}">${esc(uiText("Hidden titles"))} (${(store.get(`hidden:${x.id}`, null) || []).length})</button>
+          ${v.list.length > 1 ? `<button class="dxe-who-opt dxe-who-del" data-del="${esc(x.id)}">${esc(uiText(this.confirming === x.id ? "Press again to remove" : "Remove"))}</button>` : ""}` : ""}
         </div>`).join("");
       this.el.innerHTML = `
         <div class="dxe-who-inner">
-          <h1>Who's watching?</h1>
+          <h1>${esc(uiText("Who's watching?"))}</h1>
           <div class="dxe-who-grid">
             ${tiles}
-            ${v.list.length < 8 ? `<button class="dxe-who-tile" data-add><span class="dxe-who-avatar is-add">${ICONS.plus}</span><span class="dxe-who-name">Add viewer</span></button>` : ""}
+            ${v.list.length < 8 ? `<button class="dxe-who-tile" data-add><span class="dxe-who-avatar is-add">${ICONS.plus}</span><span class="dxe-who-name">${esc(uiText("Add viewer"))}</span></button>` : ""}
           </div>
           <div class="dxe-who-actions">
-            <button class="dxe-who-btn" data-manage>${this.managing ? "Done" : "Manage viewers"}</button>
-            ${this.managing ? `<button class="dxe-who-btn" data-pin>${parentPin.isSet() ? "Change parental PIN" : "Set parental PIN"}</button>` : ""}
+            <button class="dxe-who-btn" data-manage>${esc(uiText(this.managing ? "Done" : "Manage viewers"))}</button>
+            ${this.managing ? `<button class="dxe-who-btn" data-pin>${esc(uiText(parentPin.isSet() ? "Change parental PIN" : "Set parental PIN"))}</button>` : ""}
           </div>
           <p class="dxe-who-note">Each viewer has their own watch stats, volume, hidden titles and watch-party name. A kids profile only shows titles rated for its age, without Settings or Addons. Each viewer also has their own library and Continue Watching (a new viewer starts empty); addons are shared. Set a parental PIN so kids can't switch profiles.</p>
         </div>`;
@@ -10994,11 +11447,11 @@
       const list = store.get(`hidden:${id}`, null) || [];
       this.el.innerHTML = `
         <div class="dxe-who-inner">
-          <h1>Hidden for ${esc(viewer ? viewer.name : "")}</h1>
+          <h1>${esc(uiText("Hidden for {0}", viewer ? viewer.name : ""))}</h1>
           <div class="dxe-hidden-list">
             ${list.length ? list.map((x) => `<div class="dxe-hidden-row">${x.poster ? `<img alt="" src="${esc(x.poster)}">` : ""}<span>${esc(x.name || x.id)}</span><button class="dxe-who-opt" data-unhide="${esc(x.key)}">Show again</button></div>`).join("") : `<p class="dxe-who-note">Nothing hidden. Hide a title from its hover card or its page.</p>`}
           </div>
-          <div class="dxe-who-actions"><button class="dxe-who-btn" data-hiddenback>Back</button></div>
+          <div class="dxe-who-actions"><button class="dxe-who-btn" data-hiddenback>${esc(uiText("Back"))}</button></div>
         </div>`;
       this.el.querySelector("[data-unhide], [data-hiddenback]")?.focus({ preventScroll: true });
     },
@@ -11089,7 +11542,7 @@
     async ask(title, value) {
       const prompt = window.StremioEnhancedAPI && window.StremioEnhancedAPI.showPrompt;
       if (typeof prompt !== "function") return null;
-      const answer = await prompt("dxbi-viewer", title, "Name (up to 20 characters)", value);
+      const answer = await prompt("dxbi-viewer", title, uiText("Name (up to 20 characters)"), value);
       return answer && answer.trim() ? answer.trim().slice(0, 20) : null;
     },
 
@@ -11397,7 +11850,7 @@
       el.className = "dxe-kids-block";
       el.dataset.key = t.key;
       el.innerHTML = `<div><h2>Not for ${esc(viewers.current().name)}</h2><p>This title isn't rated for this profile.</p>
-        <div><button class="dxe-who-btn" data-back>Go back</button><button class="dxe-who-btn" data-allow>Allow with PIN</button></div></div>`;
+        <div><button class="dxe-who-btn" data-back>${esc(uiText("Go back"))}</button><button class="dxe-who-btn" data-allow>Allow with PIN</button></div></div>`;
       el.addEventListener("click", async (e) => {
         if (e.target.closest("[data-back]")) { el.remove(); history.back(); }
         if (e.target.closest("[data-allow]") && await parentPin.check(`Let ${viewers.current().name} watch this?`)) {
@@ -11690,11 +12143,11 @@
       const el = document.createElement("div");
       el.className = "dxe-report";
       for (const type of ["keydown", "keyup", "keypress"]) el.addEventListener(type, (e) => e.stopPropagation());
-      el.innerHTML = `<div class="dxe-report-card" role="dialog" aria-label="Report a problem">
-        <h2>Report a problem</h2>
-        <p>Say what went wrong and what you were doing. dx.bi adds the details that help fix it: its version, your device, your settings, addon names, how many titles are in your library, and recent errors. No e-mail, passwords, keys or stream links are sent.</p>
-        <textarea rows="5" maxlength="1500" placeholder="e.g. The calendar is empty, even though my library has shows that are airing"></textarea>
-        <div class="dxe-report-btns"><span class="dxe-report-status"></span><button class="dxe-btn" data-cancel>Cancel</button><button class="dxe-btn is-primary" data-send>Send report</button></div>
+      el.innerHTML = `<div class="dxe-report-card" role="dialog" aria-label="${esc(uiText("Report a problem"))}">
+        <h2>${esc(uiText("Report a problem"))}</h2>
+        <p>${esc(uiText("Say what went wrong and what you were doing. dx.bi adds the details that help fix it: its version, your device, your settings, addon names, how many titles are in your library, and recent errors. No e-mail, passwords, keys or stream links are sent."))}</p>
+        <textarea rows="5" maxlength="1500" placeholder="${esc(uiText("e.g. The calendar is empty, even though my library has shows that are airing"))}"></textarea>
+        <div class="dxe-report-btns"><span class="dxe-report-status"></span><button class="dxe-btn" data-cancel>${esc(uiText("Cancel"))}</button><button class="dxe-btn is-primary" data-send>${esc(uiText("Send report"))}</button></div>
       </div>`;
       const status = el.querySelector(".dxe-report-status");
       el.addEventListener("click", async (e) => {
@@ -11702,10 +12155,10 @@
         const send = e.target.closest("[data-send]");
         if (!send) return;
         send.disabled = true;
-        status.textContent = "Sending…";
+        status.textContent = uiText("Sending…");
         try {
           const code = await this.send(el.querySelector("textarea").value);
-          el.querySelector(".dxe-report-card").innerHTML = `<h2>Report sent</h2><p>Thanks! Your report code is <b class="dxe-report-code">${esc(code)}</b>. Post it in dx.bi's Discord (#bug-reports) so it can be matched to you.</p><div class="dxe-report-btns"><button class="dxe-btn is-primary" data-close>Done</button></div>`;
+          el.querySelector(".dxe-report-card").innerHTML = `<h2>${esc(uiText("Report sent"))}</h2><p>${esc(uiText("Thanks! Your report code is"))} <b class="dxe-report-code">${esc(code)}</b>. ${esc(uiText("Post it in dx.bi's Discord (#bug-reports) so it can be matched to you."))}</p><div class="dxe-report-btns"><button class="dxe-btn is-primary" data-close>${esc(uiText("Done"))}</button></div>`;
         } catch (err) {
           status.textContent = err.message;
           send.disabled = false;
@@ -11727,6 +12180,11 @@
 
   function hoursText(sec) {
     const s = Math.round(sec || 0);
+    if (turkishUi()) {
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return h ? `${h} sa ${String(m).padStart(2, "0")} dk` : s && s < 60 ? "<1 dk" : `${m} dk`;
+    }
     if (s < 60) return s ? "<1m" : "0m";
     const h = Math.floor(s / 3600);
     const m = Math.floor((s % 3600) / 60);
@@ -11938,7 +12396,7 @@
       this.close();
       const el = document.createElement("div");
       el.className = "dxe-modal";
-      el.innerHTML = `<div class="dxe-sheet is-wide" role="dialog" aria-label="Your stats">${this.html()}</div>`;
+      el.innerHTML = `<div class="dxe-sheet is-wide" role="dialog" aria-label="${esc(uiText("Your stats"))}">${this.html()}</div>`;
       for (const type of ["keydown", "keyup", "keypress"]) el.addEventListener(type, (e) => {
         e.stopPropagation();
         if (e.type === "keydown" && e.key === "Escape") this.close();
@@ -12017,32 +12475,32 @@
 
       return `
         <div class="dxe-head">
-          <b>Your stats<small>${esc(viewer.name)} · counted by dx.bi since ${esc(since)} · ${hoursText(total)} in total</small></b>
-          ${viewers.list().list.length > 1 ? '<button class="dxe-btn" data-act="who">Switch viewer</button>' : ""}
-          ${IN_TV || tiles[3][1] < 60 ? "" : '<button class="dxe-btn" data-act="year">Save my year</button>'}
-          <button class="dxe-btn" data-act="close">Close</button>
+          <b>${esc(uiText("Your stats"))}<small>${esc(viewer.name)} · ${esc(uiText("counted by dx.bi since {0} · {1} in total", since, hoursText(total)))}</small></b>
+          ${viewers.list().list.length > 1 ? `<button class="dxe-btn" data-act="who">${esc(uiText("Switch viewer"))}</button>` : ""}
+          ${IN_TV || tiles[3][1] < 60 ? "" : `<button class="dxe-btn" data-act="year">${esc(uiText("Save my year"))}</button>`}
+          <button class="dxe-btn" data-act="close">${esc(uiText("Close"))}</button>
         </div>
         <div class="dxe-stats">
-          <div class="dxe-tiles">${tiles.map(([label, sec]) => `<div class="dxe-tile"><span>${esc(label)}</span><b>${hoursText(sec)}</b></div>`).join("")}
-            <div class="dxe-tile"><span>Streak</span><b>${streak.current} day${streak.current === 1 ? "" : "s"}</b><small>best ${streak.best}</small></div>
+          <div class="dxe-tiles">${tiles.map(([label, sec]) => `<div class="dxe-tile"><span>${esc(uiText(label))}</span><b>${esc(hoursText(sec))}</b></div>`).join("")}
+            <div class="dxe-tile"><span>${esc(uiText("Streak"))}</span><b>${turkishUi() ? `${streak.current} gün` : `${streak.current} day${streak.current === 1 ? "" : "s"}`}</b><small>${esc(uiText("best {0}", streak.best))}</small></div>
           </div>
-          <div class="dxe-section"><div class="dxe-label">Last 30 days</div><div class="dxe-bars">${barsHtml}</div></div>
+          <div class="dxe-section"><div class="dxe-label">${esc(uiText("Last 30 days"))}</div><div class="dxe-bars">${barsHtml}</div></div>
           <div class="dxe-cols">
-            <div class="dxe-section"><div class="dxe-label">Most watched in ${year}</div>
+            <div class="dxe-section"><div class="dxe-label">${esc(uiText("Most watched in {0}", year))}</div>
               ${top.length ? `<div class="dxe-top">${top.map((t, i) => `
-                <div class="dxe-top-row"><span class="dxe-num">${i + 1}</span>${t.p && /^https:/.test(t.p) ? `<img src="${esc(t.p)}" alt="" loading="lazy">` : '<div class="dxe-ph"></div>'}<div class="dxe-name">${esc(t.n || "Untitled")}<span>${t.type === "series" ? "Series" : "Film"} · ${hoursText(t.ys)}</span></div></div>`).join("")}</div>` : '<p class="dxe-empty">Nothing yet this year. Start watching and it shows up here.</p>'}
+                <div class="dxe-top-row"><span class="dxe-num">${i + 1}</span>${t.p && /^https:/.test(t.p) ? `<img src="${esc(t.p)}" alt="" loading="lazy">` : '<div class="dxe-ph"></div>'}<div class="dxe-name">${esc(t.n || uiText("Untitled"))}<span>${esc(uiText(t.type === "series" ? "Series" : "Film"))} · ${esc(hoursText(t.ys))}</span></div></div>`).join("")}</div>` : `<p class="dxe-empty">${esc(uiText("Nothing yet this year. Start watching and it shows up here."))}</p>`}
             </div>
-            <div class="dxe-section"><div class="dxe-label">Top genres in ${year}</div>
-              ${genres.length ? `<div class="dxe-genres">${genres.map(([g, s]) => `<div class="dxe-genre"><span>${esc(g)}</span><i><b style="width:${Math.round((s / genreTotal) * 100)}%"></b></i><em>${Math.round((s / genreTotal) * 100)}%</em></div>`).join("")}</div>` : '<p class="dxe-empty">Genres appear once you\'ve watched a few titles.</p>'}
-              <div class="dxe-label" style="margin-top:1.2rem">Habits</div>
+            <div class="dxe-section"><div class="dxe-label">${esc(uiText("Top genres in {0}", year))}</div>
+              ${genres.length ? `<div class="dxe-genres">${genres.map(([g, s]) => `<div class="dxe-genre"><span>${esc(g)}</span><i><b style="width:${Math.round((s / genreTotal) * 100)}%"></b></i><em>${Math.round((s / genreTotal) * 100)}%</em></div>`).join("")}</div>` : `<p class="dxe-empty">${esc(uiText("Genres appear once you've watched a few titles."))}</p>`}
+              <div class="dxe-label" style="margin-top:1.2rem">${esc(uiText("Habits"))}</div>
               <div class="dxe-facts">
-                <div><span>Favourite time</span><b>${hourPeak ? `${String(hourPeak[0]).padStart(2, "0")}:00–${String((+hourPeak[0] + 1) % 24).padStart(2, "0")}:00` : "–"}</b></div>
-                <div><span>Busiest day</span><b>${dayPeak ? esc(dayPeak[0]) : "–"}</b></div>
-                <div><span>In your Stremio library</span><b>${movies} film${movies === 1 ? "" : "s"} · ${series} series</b></div>
+                <div><span>${esc(uiText("Favourite time"))}</span><b>${hourPeak ? `${String(hourPeak[0]).padStart(2, "0")}:00–${String((+hourPeak[0] + 1) % 24).padStart(2, "0")}:00` : "–"}</b></div>
+                <div><span>${esc(uiText("Busiest day"))}</span><b>${dayPeak ? esc(dayPeak[0]) : "–"}</b></div>
+                <div><span>${esc(uiText("In your Stremio library"))}</span><b>${turkishUi() ? esc(uiText("{0} films · {1} series", movies, series)) : `${movies} film${movies === 1 ? "" : "s"} · ${series} series`}</b></div>
               </div>
             </div>
           </div>
-          <p class="dxe-note">Stats stay on this PC (saved with dx.bi's data, per viewer). Only time spent actually playing counts.</p>
+          <p class="dxe-note">${esc(uiText("Stats stay on this PC (saved with dx.bi's data, per viewer). Only time spent actually playing counts."))}</p>
         </div>`;
     },
   };
@@ -12089,11 +12547,11 @@
         return item;
       };
       const items = [];
-      if (settings.watchStats) items.push(make("Your stats", ICONS.chart, () => statsPanel.open()));
-      if (settings.whoIsWatching) items.push(make("Who's watching?", ICONS.people, () => whoIsWatching.open()));
-      if (downloads.api) items.push(make("Downloads", DL_ICONS.down, () => downloads.open()));
-      items.push(make("Customise Home", ICONS.sliders, () => homeLayout.open()));
-      items.push(make("Report a problem", ICONS.bug, () => report.open()));
+      if (settings.watchStats) items.push(make(uiText("Your stats"), ICONS.chart, () => statsPanel.open()));
+      if (settings.whoIsWatching) items.push(make(uiText("Who's watching?"), ICONS.people, () => whoIsWatching.open()));
+      if (downloads.api) items.push(make(uiText("Downloads"), DL_ICONS.down, () => downloads.open()));
+      items.push(make(uiText("Customise Home"), ICONS.sliders, () => homeLayout.open()));
+      items.push(make(uiText("Report a problem"), ICONS.bug, () => report.open()));
       template.before(...items);
     },
   };
@@ -12291,11 +12749,11 @@
       const el = document.createElement("div");
       el.className = "dxe-modal";
       el.innerHTML = `
-        <div class="dxe-sheet is-keys" role="dialog" aria-label="Keyboard shortcuts">
-          <div class="dxe-head"><b>Keyboard shortcuts<small>Press ? any time to open this list</small></b><button class="dxe-btn" data-act="close">Close</button></div>
+        <div class="dxe-sheet is-keys" role="dialog" aria-label="${esc(uiText("Keyboard shortcuts"))}">
+          <div class="dxe-head"><b>${esc(uiText("Keyboard shortcuts"))}<small>${esc(uiText("Press ? any time to open this list"))}</small></b><button class="dxe-btn" data-act="close">${esc(uiText("Close"))}</button></div>
           <div class="dxe-keys">${SHORTCUTS.map(([group, rows]) => `
-            <div class="dxe-section"><div class="dxe-label">${esc(group)}</div>
-              ${rows.map(([k, label, dx]) => `<div class="dxe-key"><span>${esc(label)}${dx ? '<em>dx.bi</em>' : ""}</span><kbd>${esc(k)}</kbd></div>`).join("")}
+            <div class="dxe-section"><div class="dxe-label">${esc(uiText(group))}</div>
+              ${rows.map(([k, label, dx]) => `<div class="dxe-key"><span>${esc(uiText(label))}${dx ? '<em>dx.bi</em>' : ""}</span><kbd>${esc(uiText(k))}</kbd></div>`).join("")}
             </div>`).join("")}
           </div>
         </div>`;
@@ -12912,14 +13370,16 @@
         return;
       }
       if (!data.list.length) return this.remove();
-      if (this.built !== sig || !this.el) {
+      const heading = uiText("Because you watched {0}", data.name);
+      const buildKey = `${sig}|${heading}`;
+      if (this.built !== buildKey || !this.el) {
         const looks = myList.looks();
         if (!looks) return;
         this.remove();
-        this.el = myList.row([`Because you watched ${data.name}`, data.list], looks);
+        this.el = myList.row([heading, data.list], looks);
         this.el.classList.add("dxe-foryou");
         this.el.querySelector('[class*="see-all-container"]')?.remove();
-        this.built = sig;
+        this.built = buildKey;
       }
       const after = myList.els[myList.els.length - 1] || content.querySelector(':scope > [class*="continue-watching-row"]') || content.querySelector(":scope > .dxe-airing") || content.querySelector(":scope > .dx-hero");
       if (after ? after.nextElementSibling !== this.el : content.firstElementChild !== this.el) {
@@ -13030,10 +13490,10 @@
       this.close();
       const el = document.createElement("div");
       el.className = "dxe-modal";
-      el.innerHTML = `<div class="dxe-sheet" role="dialog" aria-label="Customise Home">
-        <div class="dxe-head"><b>Customise Home<small>Move, hide or rename rows, whichever addon they come from. Saved for this viewer.</small></b></div>
+      el.innerHTML = `<div class="dxe-sheet" role="dialog" aria-label="${esc(uiText("Customise Home"))}">
+        <div class="dxe-head"><b>${esc(uiText("Customise Home"))}<small>${esc(uiText("Move, hide or rename rows, whichever addon they come from. Saved for this viewer."))}</small></b></div>
         <div class="dxe-list"></div>
-        <div class="dxe-foot"><button class="dxe-btn" data-act="reset">Reset</button><span class="dxe-spacer"></span><button class="dxe-btn is-primary" data-act="close">Done</button></div>
+        <div class="dxe-foot"><button class="dxe-btn" data-act="reset">${esc(uiText("Reset"))}</button><span class="dxe-spacer"></span><button class="dxe-btn is-primary" data-act="close">${esc(uiText("Done"))}</button></div>
       </div>`;
       el.addEventListener("keydown", (e) => this.onKey(e));
       for (const type of ["keyup", "keypress"]) el.addEventListener(type, (e) => e.stopPropagation());
@@ -13076,13 +13536,13 @@
         const c = byKey.get(k);
         const hidden = data.hidden.includes(k);
         return `<div class="dxe-row dxh-row${hidden ? " is-off" : ""}" data-row="${esc(k)}">
-          <div class="dxe-name">${esc(data.names[k] || `${c.name} - ${type(c.type)}`)}<span>${esc((c.addon && c.addon.manifest && c.addon.manifest.name) || "")}${hidden ? " · Hidden" : ""}</span></div>
-          <button class="dxe-move" data-act="rename" title="Rename">${ICONS.pencil}</button>
-          <button class="dxe-move" data-act="toggle" title="${hidden ? "Show" : "Hide"}">${hidden ? ICONS.eyeOff : ICONS.eye}</button>
-          <button class="dxe-move" data-act="up" title="Move up"${i ? "" : " disabled"}>${ICONS.chevronUp}</button>
-          <button class="dxe-move" data-act="down" title="Move down"${i < keys.length - 1 ? "" : " disabled"}>${ICONS.chevronDown}</button>
+          <div class="dxe-name">${esc(data.names[k] || `${c.name} - ${type(c.type)}`)}<span>${esc((c.addon && c.addon.manifest && c.addon.manifest.name) || "")}${hidden ? ` · ${esc(uiText("Hidden"))}` : ""}</span></div>
+          <button class="dxe-move" data-act="rename" title="${esc(uiText("Rename"))}">${ICONS.pencil}</button>
+          <button class="dxe-move" data-act="toggle" title="${esc(uiText(hidden ? "Show" : "Hide"))}">${hidden ? ICONS.eyeOff : ICONS.eye}</button>
+          <button class="dxe-move" data-act="up" title="${esc(uiText("Move up"))}"${i ? "" : " disabled"}>${ICONS.chevronUp}</button>
+          <button class="dxe-move" data-act="down" title="${esc(uiText("Move down"))}"${i < keys.length - 1 ? "" : " disabled"}>${ICONS.chevronDown}</button>
         </div>`;
-      }).join("") || '<div class="dxe-msg">Home has no rows yet. Open Home first, or add a catalog addon.</div>';
+      }).join("") || `<div class="dxe-msg">${esc(uiText("Home has no rows yet. Open Home first, or add a catalog addon."))}</div>`;
     },
 
     action(act, key) {
@@ -13477,7 +13937,7 @@
       frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&playsinline=1&rel=0&loop=1&playlist=${encodeURIComponent(id)}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
       const sound = document.createElement("button");
       sound.className = "dxe-trailer-sound";
-      sound.setAttribute("aria-label", "Trailer sound");
+      sound.setAttribute("aria-label", uiText("Trailer sound"));
       sound.innerHTML = this.muted ? ICONS.muted : ICONS.sound;
       sound.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -13487,7 +13947,7 @@
       });
       const full = document.createElement("button");
       full.className = "dxe-trailer-full";
-      full.setAttribute("aria-label", "Watch trailer full screen");
+      full.setAttribute("aria-label", uiText("Watch trailer full screen"));
       full.dataset.tip = "Full screen";
       full.innerHTML = ICONS.expand;
       box.append(frame);
@@ -13598,7 +14058,7 @@
         <div class="dxe-th-shade"></div>
         <div class="dxe-th-top">
           <div class="dxe-th-kicker"><b>DX.BI</b>Trailer</div>
-          <button class="dxe-th-icon" data-th="close" aria-label="Close trailer" data-tip="Close (Esc)">${ICONS.close}</button>
+          <button class="dxe-th-icon" data-th="close" aria-label="${esc(uiText("Close trailer"))}" data-tip="${esc(uiText("Close (Esc)"))}">${ICONS.close}</button>
         </div>
         <div class="dxe-th-bottom">
           <div class="dxe-th-title">
@@ -13606,11 +14066,11 @@
             <span${logo ? ' hidden' : ""}>${esc(title)}</span>
           </div>
           <div class="dxe-th-row">
-            ${href ? `<button class="dxe-th-btn is-primary" data-th="go">${ICONS.playSmall}<span>Play</span></button>
-            <button class="dxe-th-btn" data-th="info">${ICONS.info}<span>More info</span></button>` : ""}
+            ${href ? `<button class="dxe-th-btn is-primary" data-th="go">${ICONS.playSmall}<span>${esc(uiText("Play"))}</span></button>
+            <button class="dxe-th-btn" data-th="info">${ICONS.info}<span>${esc(uiText("More info"))}</span></button>` : ""}
             <span class="dxe-th-spacer"></span>
-            <button class="dxe-th-icon" data-th="toggle" aria-label="Pause" data-tip="Pause (Space)">${ICONS.pause}</button>
-            <button class="dxe-th-icon" data-th="mute" aria-label="Mute" data-tip="Mute (M)">${ICONS.sound}</button>
+            <button class="dxe-th-icon" data-th="toggle" aria-label="${esc(uiText("Pause"))}" data-tip="${esc(uiText("Pause (Space)"))}">${ICONS.pause}</button>
+            <button class="dxe-th-icon" data-th="mute" aria-label="${esc(uiText("Mute"))}" data-tip="${esc(uiText("Mute (M)"))}">${ICONS.sound}</button>
           </div>
           <div class="dxe-th-seek" data-th="seek"><div class="dxe-th-track"><i class="dxe-th-fill"></i><i class="dxe-th-knob"></i></div><span class="dxe-th-time">0:00</span></div>
         </div>`;
@@ -13774,14 +14234,14 @@
       if (toggle.dataset.state !== String(playing)) {
         toggle.dataset.state = String(playing);
         toggle.innerHTML = playing ? ICONS.pause : ICONS.playSmall;
-        toggle.setAttribute("aria-label", playing ? "Pause" : "Play");
+        toggle.setAttribute("aria-label", playing ? uiText("Pause") : uiText("Play"));
         toggle.dataset.tip = playing ? "Pause (Space)" : "Play (Space)";
       }
       const mute = el.querySelector('[data-th="mute"]');
       if (mute.dataset.state !== String(muted)) {
         mute.dataset.state = String(muted);
         mute.innerHTML = muted ? ICONS.muted : ICONS.sound;
-        mute.setAttribute("aria-label", muted ? "Unmute" : "Mute");
+        mute.setAttribute("aria-label", muted ? uiText("Unmute") : uiText("Mute"));
         mute.dataset.tip = muted ? "Unmute (M)" : "Mute (M)";
       }
     },
@@ -14646,11 +15106,12 @@
 
   // ---- A second subtitle language above the picture (for learning a language, or a friend)
   const SUB_LANGS = { fre: "fra", ger: "deu", dut: "nld", chi: "zho", per: "fas", cze: "ces", gre: "ell", rum: "ron", baq: "eus", arm: "hye", geo: "kat", ice: "isl", mac: "mkd", may: "msa", bur: "mya", slo: "slk", alb: "sqi", wel: "cym", tib: "bod", pob: "pt-BR", scc: "srp", scr: "hrv" };
-  let langNames = null;
+  const langNames = new Map();
   function languageName(code) {
     try {
-      langNames = langNames || new Intl.DisplayNames(["en"], { type: "language" });
-      const name = langNames.of(SUB_LANGS[code] || code);
+      const locale = turkishUi() ? "tr" : "en";
+      if (!langNames.has(locale)) langNames.set(locale, new Intl.DisplayNames([locale], { type: "language" }));
+      const name = langNames.get(locale).of(SUB_LANGS[code] || code);
       if (name && name !== code) return name;
     } catch (_) { /* unknown code */ }
     return code;
@@ -14810,7 +15271,7 @@
       }
       const b = document.createElement("div");
       b.className = "dx-seek dx-tune-btn";
-      b.title = "Picture & sound";
+      b.title = uiText("Picture & sound");
       b.setAttribute("role", "button");
       b.innerHTML = ICONS.tune;
       b.addEventListener("click", (e) => {
@@ -14830,7 +15291,7 @@
       const el = document.createElement("div");
       el.className = "dxt-panel";
       el.setAttribute("role", "dialog");
-      el.setAttribute("aria-label", "Picture & sound");
+      el.setAttribute("aria-label", uiText("Picture & sound"));
       // keep Stremio from pausing, seeking or changing volume behind the panel
       for (const type of ["pointerdown", "mousedown", "mouseup", "dblclick", "wheel", "touchstart"]) el.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
       el.addEventListener("click", (e) => {
@@ -14843,7 +15304,7 @@
           sub2.stop();
           this.ensure();
           this.render();
-          playerToast(e.target.value ? `Second subtitles: ${languageName(e.target.value)}` : "Second subtitles off");
+          playerToast(e.target.value ? uiText("Second subtitles: {0}", languageName(e.target.value)) : uiText("Second subtitles off"));
         }
       });
       root.append(el);
@@ -14877,7 +15338,7 @@
     },
 
     chips(group, entries, current) {
-      return `<div class="dxt-opts">${entries.map(([value, label]) => `<button class="dxt-opt${value === current ? " is-on" : ""}" data-${group}="${esc(value)}">${esc(label)}</button>`).join("")}</div>`;
+      return `<div class="dxt-opts">${entries.map(([value, label]) => `<button class="dxt-opt${value === current ? " is-on" : ""}" data-${group}="${esc(value)}">${esc(uiText(label))}</button>`).join("")}</div>`;
     },
 
     async render() {
@@ -14897,26 +15358,26 @@
         : { normal: "As the stream comes.", dialogue: "Raises voices and the centre speaker, and softens booming lows.", night: "Evens out loud and quiet scenes so you can keep the volume down." }[p.audio];
       el.innerHTML = `
         <div class="dxt-sec">
-          <div class="dxt-label">Picture</div>
+          <div class="dxt-label">${esc(uiText("Picture"))}</div>
           ${this.chips("zoom", Object.entries(ZOOMS), p.zoom)}
-          <p class="dxt-note">${esc(zoomNote)}</p>
+          <p class="dxt-note">${esc(uiText(zoomNote))}</p>
         </div>
         <div class="dxt-sec">
-          <div class="dxt-label">Sound</div>
+          <div class="dxt-label">${esc(uiText("Sound"))}</div>
           ${this.chips("audio", Object.entries(SOUND_LABEL), p.audio)}
-          <p class="dxt-note">${esc(soundNote)}</p>
+          <p class="dxt-note">${esc(uiText(soundNote))}</p>
         </div>
         <div class="dxt-sec">
-          <div class="dxt-label">Subtitle sync <span class="dxt-delay"></span></div>
+          <div class="dxt-label">${esc(uiText("Subtitle sync"))} <span class="dxt-delay"></span></div>
           <div class="dxt-sync"></div>
         </div>
         <div class="dxt-sec">
-          <div class="dxt-label">Second subtitles</div>
+          <div class="dxt-label">${esc(uiText("Second subtitles"))}</div>
           <select class="dxt-select">
-            <option value="">Off</option>
+            <option value="">${esc(uiText("Off"))}</option>
             ${langs.map(([code, name]) => `<option value="${esc(code)}"${code === p.sub2 ? " selected" : ""}>${esc(name)}</option>`).join("")}
           </select>
-          <p class="dxt-note">${langs.length ? "Shown at the top of the picture, alongside the subtitles you picked." : "No subtitles were found for this video."}</p>
+          <p class="dxt-note">${esc(uiText(langs.length ? "Shown at the top of the picture, alongside the subtitles you picked." : "No subtitles were found for this video."))}</p>
         </div>`;
       this.syncKey = "";
       this.renderSync();
@@ -14934,15 +15395,15 @@
       let key;
       if (!now.track) {
         key = "none";
-        html = '<p class="dxt-note">Turn subtitles on from the subtitles menu first.</p>';
+        html = `<p class="dxt-note">${esc(uiText("Turn subtitles on from the subtitles menu first."))}</p>`;
       } else if (!now.entry) {
         key = "embedded";
-        html = '<p class="dxt-note">These subtitles are part of the video file; Stremio can only shift subtitles that come from addons.</p>';
+        html = `<p class="dxt-note">${esc(uiText("These subtitles are part of the video file; Stremio can only shift subtitles that come from addons."))}</p>`;
       } else {
         const cues = await subtitleFiles.load(now.entry.url, now.entry.fallbackUrl);
         if (!cues || !cues.length) {
           key = "nofile";
-          html = '<p class="dxt-note">Couldn\'t read these subtitles.</p>';
+          html = `<p class="dxt-note">${esc(uiText("Couldn't read these subtitles."))}</p>`;
         } else {
           const t = v.currentTime - now.delay / 1000;
           const i = cueIndex(cues, t);
@@ -14954,10 +15415,10 @@
             const state = idx === i && c.end > t ? " is-now" : idx > i ? " is-next" : "";
             return `<button class="dxt-line${state}" data-start="${c.start}"><span>${esc(c.text.replace(/\n/g, " ").slice(0, 90))}</span></button>`;
           }).join("")}</div>
-          <p class="dxt-note">Click the line you just heard.</p>
+          <p class="dxt-note">${esc(uiText("Click the line you just heard."))}</p>
           <div class="dxt-steps">
             <button class="dxt-opt" data-nudge="-250">−0.25 s</button>
-            <button class="dxt-opt" data-nudge="0">Reset</button>
+            <button class="dxt-opt" data-nudge="0">${esc(uiText("Reset"))}</button>
             <button class="dxt-opt" data-nudge="250">+0.25 s</button>
           </div>`;
         }
@@ -14975,14 +15436,14 @@
         frame.seen = null;
         frame.samples = 0;
         this.ensure();
-        playerToast(`Picture: ${ZOOMS[t.dataset.zoom]}`);
+        playerToast(uiText("Picture: {0}", uiText(ZOOMS[t.dataset.zoom])));
         this.render();
         if (t.dataset.zoom === "auto") setTimeout(() => this.render(), 6500);
       } else if (t.dataset.audio) {
         this.save({ audio: t.dataset.audio });
         if (sound.ctx) sound.ctx.resume().catch(() => {});
         this.ensure();
-        playerToast(`Sound: ${SOUND_LABEL[t.dataset.audio]}`);
+        playerToast(uiText("Sound: {0}", uiText(SOUND_LABEL[t.dataset.audio])));
         this.render();
       } else if (t.dataset.start || t.dataset.nudge) {
         const v = this.video;
@@ -14995,10 +15456,10 @@
           ms = t.dataset.nudge === "0" ? 0 : now.delay + parseInt(t.dataset.nudge, 10);
         }
         if (!setSubtitleDelay(ms)) {
-          playerToast("Couldn't change the subtitle delay");
+          playerToast(uiText("Couldn't change the subtitle delay"));
           return;
         }
-        playerToast(ms ? `Subtitles ${formatDelay(Math.round(ms / 50) * 50)}` : "Subtitle delay reset");
+        playerToast(ms ? uiText("Subtitles {0}", formatDelay(Math.round(ms / 50) * 50)) : uiText("Subtitle delay reset"));
         setTimeout(() => this.renderSync(), 250);
       }
     },
@@ -15083,7 +15544,7 @@
       }
       const b = document.createElement("div");
       b.className = "dx-seek dx-stats-btn";
-      b.title = "Stream stats (D)";
+      b.title = uiText("Stream stats (D)");
       b.setAttribute("role", "button");
       b.innerHTML = ICONS.chart;
       b.addEventListener("click", (e) => {
@@ -15114,7 +15575,7 @@
       const el = document.createElement("div");
       el.className = "dxt-panel is-stats";
       el.setAttribute("role", "dialog");
-      el.setAttribute("aria-label", "Stream stats");
+      el.setAttribute("aria-label", uiText("Stream stats"));
       for (const type of ["pointerdown", "mousedown", "mouseup", "dblclick", "wheel", "touchstart"]) el.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
       el.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -15271,7 +15732,7 @@
 
     render(s) {
       if (!this.el) return;
-      const row = (label, value, note) => (value ? `<div class="dxs-row"><span>${esc(label)}</span><b>${esc(value)}${note ? `<small>${esc(note)}</small>` : ""}</b></div>` : "");
+      const row = (label, value, note) => (value ? `<div class="dxs-row"><span>${esc(uiText(label))}</span><b>${esc(value)}${note ? `<small>${esc(note)}</small>` : ""}</b></div>` : "");
       const { v, src, probe, torrent, q } = s;
       const video = probe ? probe.streams.find((x) => x.track === "video") : null;
       const audio = probe ? probe.streams.filter((x) => x.track === "audio") : [];
@@ -15282,40 +15743,40 @@
       const decoded = v.videoWidth ? `${v.videoWidth} × ${v.videoHeight}` : "";
       const mpvHw = window.__dxbiMpv ? window.__dxbiMpv.get("hwdec-current") : null;
       const mode = window.__dxbiMpv ? "Played by mpv" : src.direct ? "Direct play" : convert.active() ? "Converted to H.264" : "Through the streaming server";
-      const modeNote = window.__dxbiMpv ? (mpvHw && mpvHw !== "no" ? `hardware decoding (${mpvHw})` : "software decoding")
+      const modeNote = window.__dxbiMpv ? (mpvHw && mpvHw !== "no" ? uiText("hardware decoding ({0})", mpvHw) : "software decoding")
         : src.direct ? "" : convert.active() ? "by the streaming server, for this PC" : "repackaged so the player can open it";
       const upscale = (enhance.video === v || window.__dxbiMpv) && enhance.mode !== "off" ? ENHANCE_LABEL[enhance.mode] || "" : "";
-      const dropped = q ? `${q.droppedVideoFrames.toLocaleString()} of ${q.totalVideoFrames.toLocaleString()}` : "";
+      const dropped = q ? uiText("{0} of {1}", q.droppedVideoFrames.toLocaleString(), q.totalVideoFrames.toLocaleString()) : "";
       const source = { torrent: "Torrent", debrid: `Debrid (${src.site})`, local: "This computer", direct: src.site, unknown: "" }[src.kind];
       const speed = s.rate === null ? (probe === null ? "Measuring…" : "") : `${s.estimated ? "≈ " : ""}${formatRate(s.rate)}`;
       const speedNote = s.rate === null ? "" : torrent && torrent.progress >= 1 ? "the whole file is already here" : s.ahead >= 25 && !torrent ? "buffer full, loading as needed" : s.estimated ? "from how fast the buffer fills" : "";
-      const info = probe === null ? '<p class="dxt-note">Reading the file…</p>' : probe === false ? '<p class="dxt-note">The streaming server couldn\'t read this file\'s details.</p>' : "";
+      const info = probe === null ? `<p class="dxt-note">${esc(uiText("Reading the file…"))}</p>` : probe === false ? `<p class="dxt-note">${esc(uiText("The streaming server couldn't read this file's details."))}</p>` : "";
       this.el.innerHTML = `
-        <div class="dxs-head"><b>Stream stats</b><button class="dxs-close" data-act="close" aria-label="Close">${ICONS.close}</button></div>
+        <div class="dxs-head"><b>${esc(uiText("Stream stats"))}</b><button class="dxs-close" data-act="close" aria-label="${esc(uiText("Close"))}">${ICONS.close}</button></div>
         <div class="dxt-sec">
-          <div class="dxt-label">Video</div>
+          <div class="dxt-label">${esc(uiText("Video"))}</div>
           ${info}
-          ${row("Resolution", resolution, decoded && video && decoded !== `${video.width} × ${video.height}` ? `playing at ${decoded}` : "")}
+          ${row("Resolution", resolution, decoded && video && decoded !== `${video.width} × ${video.height}` ? uiText("playing at {0}", decoded) : "")}
           ${row("Codec", video ? `${codec(video.codec)} · ${hdr}` : "")}
           ${row("Bitrate", s.bitrate ? `${(s.bitrate / 1e6).toFixed(1)} Mb/s` : "")}
           ${row("Container", container)}
         </div>
         ${audio.length ? `<div class="dxt-sec">
-          <div class="dxt-label">Audio</div>
-          ${audio.slice(0, 3).map((a, i) => row(a.language && a.language !== "und" ? languageName(a.language) : `Track ${i + 1}`, `${codec(a.codec)}${a.channelLayout ? ` · ${a.channelLayout.replace(/\(.*\)/, "")}` : a.channels ? ` · ${a.channels} ch` : ""}`)).join("")}
-          ${audio.length > 3 ? `<p class="dxt-note">+${audio.length - 3} more tracks</p>` : ""}
+          <div class="dxt-label">${esc(uiText("Audio"))}</div>
+          ${audio.slice(0, 3).map((a, i) => row(a.language && a.language !== "und" ? languageName(a.language) : uiText("Track {0}", i + 1), `${codec(a.codec)}${a.channelLayout ? ` · ${a.channelLayout.replace(/\(.*\)/, "")}` : a.channels ? ` · ${a.channels} ch` : ""}`)).join("")}
+          ${audio.length > 3 ? `<p class="dxt-note">${esc(uiText("+{0} more tracks", audio.length - 3))}</p>` : ""}
         </div>` : ""}
         <div class="dxt-sec">
-          <div class="dxt-label">Playback</div>
-          ${row("Mode", mode, modeNote)}
-          ${row("Upscaling", upscale)}
-          ${row("Buffered", `${s.ahead.toFixed(1)} s ahead`)}
-          ${row("Dropped frames", dropped, s.recent > 0 ? `${s.recent} just now` : "")}
+          <div class="dxt-label">${esc(uiText("Playback"))}</div>
+          ${row("Mode", uiText(mode), uiText(modeNote))}
+          ${row("Upscaling", uiText(upscale))}
+          ${row("Buffered", uiText("{0} s ahead", s.ahead.toFixed(1)))}
+          ${row("Dropped frames", dropped, s.recent > 0 ? uiText("{0} just now", s.recent) : "")}
         </div>
         <div class="dxt-sec">
-          <div class="dxt-label">Network<span>${esc(speed)}</span></div>
+          <div class="dxt-label">${esc(uiText("Network"))}<span>${esc(uiText(speed))}</span></div>
           ${this.graph()}
-          ${speedNote ? `<p class="dxt-note">${esc(speedNote)}</p>` : ""}
+          ${speedNote ? `<p class="dxt-note">${esc(uiText(speedNote))}</p>` : ""}
           ${row("Source", source)}
           ${torrent ? row("Peers", torrent.peers !== null ? `${torrent.peers} connected${torrent.cap ? ` (limit ${torrent.cap}${torrent.cap < 200 ? ": Settings → Streaming → Torrent profile → Fast or Ultra fast raises it" : ""})` : ""}` : "") : ""}
           ${torrent && torrent.progress !== null ? row("Ready", `${Math.floor(torrent.progress * 100)}% of the file`, torrent.downloaded ? `${formatBytes(torrent.downloaded)} downloaded this time` : "") : ""}
@@ -15396,7 +15857,7 @@
         return `<span class="dxv-q"><b>${esc(uiText("Link"))}</b></span><span class="dxv-main"><strong>${esc(d.provider)}</strong>${file ? `<small>${esc(file)}</small>` : ""}</span>`;
       }
       const seeds = d.seeds >= 0 ? (turkishUi() ? `${d.seeds} paylaşan` : `${d.seeds} seed${d.seeds === 1 ? "" : "s"}`) : "";
-      const facts = [d.provider, d.site, seeds, this.size(d.size), ...d.langs.filter((l) => l !== NOT_LISTED).slice(0, 2).map(uiText)].filter(Boolean);
+      const facts = [d.provider, d.site, seeds, this.size(d.size), ...d.langs.filter((l) => l !== NOT_LISTED).slice(0, 2).map((label) => uiText(label))].filter(Boolean);
       const state = d.instant ? ["is-ready", "Ready"] : d.pending ? ["is-wait", "Download"] : null;
       return `<span class="dxv-q"><b>${esc(uiText(QUALITY_LABEL[d.res]))}</b>${d.dv || d.hdr ? `<i>${d.dv ? "Dolby Vision" : "HDR"}</i>` : ""}</span>
         <span class="dxv-main"><em class="dxv-best">${esc(uiText("Best match"))}</em><span class="dxv-top"><strong>${esc([uiText(this.SOURCES[d.source]), d.codec].filter(Boolean).join(" · "))}</strong>${state ? `<span class="dxv-state ${state[0]}">${esc(uiText(state[1]))}</span>` : ""}</span><small>${esc(facts.join(" · "))}</small>${file ? `<u>${esc(file)}</u>` : ""}</span>`;
@@ -15520,7 +15981,7 @@
       const modal = document.createElement("div");
       modal.className = "dxe-modal dxw-torrent";
       modal.innerHTML = `
-        <div class="dxe-sheet" role="dialog" aria-label="Torrents need the dx.bi app or a debrid service">
+        <div class="dxe-sheet" role="dialog" aria-label="${esc(uiText("Torrents need the dx.bi app or a debrid service"))}">
           <div class="dxe-head"><b>This needs the dx.bi app or a debrid service<small>It's a torrent, and a browser can't download torrents.</small></b></div>
           <div class="dxe-text">
             <p><b>Get the dx.bi app</b> for Windows, Mac, Linux, TV or your phone: torrents play there, nothing else needed.</p>
@@ -15528,7 +15989,7 @@
           </div>
           <div class="dxe-foot">
             <span class="dxe-spacer"></span>
-            <button class="dxe-btn" data-act="close">Close</button>
+            <button class="dxe-btn" data-act="close">${esc(uiText("Close"))}</button>
             <button class="dxe-btn" data-act="debrid">Set up Torrentio</button>
             <button class="dxe-btn is-primary" data-act="app">Get the app</button>
           </div>
@@ -15651,7 +16112,7 @@
       if (btn) btn.remove();
       btn = document.createElement("button");
       btn.className = "dxq-play";
-      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.3 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8z"/></svg><span>Play</span>';
+      btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.3 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8z"/></svg><span>${esc(uiText("Play"))}</span>`;
       btn.addEventListener("click", () => this.run());
       row.prepend(btn);
       dpage.native(btn, row);
@@ -15691,7 +16152,7 @@
         fallback: settings.quickPlayFallback,
         torrents: serverUp || (IN_TV && settings.tvTorrents),
       };
-      this.status("Finding the best stream…");
+      this.status(uiText("Finding the best stream…"));
       const started = Date.now();
       let picked = null;
       let lastItems = [];
@@ -16715,7 +17176,7 @@
       const problems = [];
       for (let i = 0; i < todo.length; i++) {
         if (todo.length > 1) this.toast(`Finding streams… ${i + 1} of ${todo.length}`, 0);
-        else this.toast("Finding the stream…", 0);
+        else this.toast(uiText("Finding the stream…"), 0);
         const r = await this.spec(type, metaId, todo[i], quality).catch((err) => ({ error: String((err && err.message) || err) }));
         if (r.spec) {
           const res = await api.add(r.spec).catch(() => ({ ok: false, error: "The app didn't take it." }));
@@ -16757,8 +17218,8 @@
         this.ensureStyle();
         const el = document.createElement("div");
         el.className = "dxe-modal";
-        el.innerHTML = `<div class="dxe-sheet dxd-choose" role="dialog" aria-label="Download">
-          <div class="dxe-head"><b>Download ${esc(title)}<small>${esc(detail)}</small></b><button class="dxe-btn" data-act="cancel">Cancel</button></div>
+        el.innerHTML = `<div class="dxe-sheet dxd-choose" role="dialog" aria-label="${esc(uiText("Download"))}">
+          <div class="dxe-head"><b>${esc(uiText("Download"))} ${esc(title)}<small>${esc(detail)}</small></b><button class="dxe-btn" data-act="cancel">${esc(uiText("Cancel"))}</button></div>
           <div class="dxd-qs">${DL_QUALITIES.map(([v, label, note], i) => `<button class="dxd-q${i === 2 ? " is-on" : ""}" data-q="${v}"><b>${esc(label)}</b><span>${esc(note)}</span></button>`).join("")}
             ${canChoose ? '<button class="dxd-q is-src" data-q="choose"><b>Choose the source myself</b><span>Opens the stream list: press ⬇ on the one you want.</span></button>' : ""}
           </div>
@@ -17016,7 +17477,7 @@
       }
       const ids = this.seasonVideos();
       const have = ids.filter((v) => { const x = this.entry(at.id, v); return x && x.state !== "failed"; }).length;
-      const text = !ids.length ? "" : have === ids.length ? `${DL_ICONS.done}<span>Season downloaded</span>` : `${DL_ICONS.down}<span>Download ${have ? `the other ${ids.length - have}` : `season (${ids.length})`}</span>`;
+      const text = !ids.length ? "" : have === ids.length ? `${DL_ICONS.done}<span>Season downloaded</span>` : `${DL_ICONS.down}<span>${esc(uiText("Download"))} ${have ? `the other ${ids.length - have}` : `season (${ids.length})`}</span>`;
       btn.hidden = !ids.length;
       if (btn._html !== text) { btn._html = text; btn.innerHTML = text; }
     },
@@ -17068,8 +17529,8 @@
       }
       const x = this.entry(at.id, at.id);
       const s = this.stateIcon(x);
-      const label = !x ? "Download" : x.state === "done" ? "Downloaded" : x.state === "failed" ? "Download failed" : x.state === "paused" ? "Paused" : x.state === "queued" ? "Waiting…" : `Downloading ${this.percent(x)}%`;
-      const html = `<span class="dxd-ic ${s.cls}">${s.html}</span><span>${label}</span>`;
+      const label = !x ? uiText("Download") : x.state === "done" ? uiText("Downloaded") : x.state === "failed" ? uiText("Download failed") : x.state === "paused" ? uiText("Paused") : x.state === "queued" ? uiText("Waiting…") : uiText("Downloading {0}%", this.percent(x));
+      const html = `<span class="dxd-ic ${s.cls}">${s.html}</span><span>${esc(label)}</span>`;
       if (btn._html !== html) { btn._html = html; btn.innerHTML = html; }
       dpage.native(btn, row);
     },
@@ -17085,7 +17546,7 @@
       if (picking && !banner) {
         const b = document.createElement("div");
         b.className = "dxd-picking";
-        b.innerHTML = `${DL_ICONS.down}<span>Choose a stream to download: press ⬇ on its right.</span><button class="dxe-btn" data-dxd="unpick">Cancel</button>`;
+        b.innerHTML = `${DL_ICONS.down}<span>Choose a stream to download: press ⬇ on its right.</span><button class="dxe-btn" data-dxd="unpick">${esc(uiText("Cancel"))}</button>`;
         list.prepend(b);
       } else if (!picking && banner) banner.remove();
       for (const a of dpage.streamItems()) {
@@ -17205,7 +17666,7 @@
       if (tab) this.tab = tab;
       const el = document.createElement("div");
       el.className = "dxe-modal";
-      el.innerHTML = '<div class="dxe-sheet is-wide dxd-page" role="dialog" aria-label="Downloads"></div>';
+      el.innerHTML = `<div class="dxe-sheet is-wide dxd-page" role="dialog" aria-label="${esc(uiText("Downloads"))}"></div>`;
       for (const type of ["keydown", "keyup", "keypress"]) el.addEventListener(type, (e) => {
         e.stopPropagation();
         if (e.type === "keydown" && e.key === "Escape") this.close();
@@ -17242,8 +17703,8 @@
       // (deleting asks once: the button turns into "Delete?")
       if (a === "remove" && !b.classList.contains("is-sure")) {
         b.classList.add("is-sure");
-        b.textContent = "Sure?";
-        setTimeout(() => { if (b.isConnected) { b.classList.remove("is-sure"); b.textContent = "Delete"; } }, 4000);
+        b.textContent = uiText("Sure?");
+        setTimeout(() => { if (b.isConnected) { b.classList.remove("is-sure"); b.textContent = uiText("Delete"); } }, 4000);
         return;
       }
       this.act(a, b.dataset.id);
@@ -17257,17 +17718,20 @@
     eta(x) {
       if (!(x.speed > 0) || !(x.size > 0)) return "";
       const sec = (x.size - x.received) / x.speed;
-      if (sec < 60) return "under a minute left";
-      if (sec < 3600) return `${Math.round(sec / 60)} min left`;
-      return `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min left`;
+      if (sec < 60) return uiText("under a minute left");
+      if (sec < 3600) return uiText("{0} min left", Math.round(sec / 60));
+      return uiText("{0} h {1} min left", Math.floor(sec / 3600), Math.round((sec % 3600) / 60));
     },
 
     status(x) {
-      if (x.state === "done") return `${this.size(x.size)}${x.watchedAt ? " · Watched" : ""}`;
-      if (x.state === "failed") return x.error || "Didn't download";
-      if (x.state === "paused") return `Paused · ${this.percent(x)}%${x.size ? ` of ${this.size(x.size)}` : ""}`;
-      if (x.state === "queued") return x.received ? `Waiting · ${this.percent(x)}%` : "Waiting to start";
-      const bits = [`${this.percent(x)}%`, x.size ? `${this.size(x.received)} of ${this.size(x.size)}` : this.size(x.received), x.speed ? `${this.size(x.speed)}/s` : "", this.eta(x)];
+      if (x.state === "done") return `${this.size(x.size)}${x.watchedAt ? ` · ${uiText("Watched")}` : ""}`;
+      if (x.state === "failed") return x.error || uiText("Didn't download");
+      if (x.state === "paused") return `${uiText("Paused")} · ${this.percent(x)}%${x.size ? (turkishUi() ? ` / ${this.size(x.size)}` : ` of ${this.size(x.size)}`) : ""}`;
+      if (x.state === "queued") return x.received ? `${turkishUi() ? "Bekliyor" : "Waiting"} · ${this.percent(x)}%` : uiText("Waiting to start");
+      const received = this.size(x.received);
+      const total = this.size(x.size);
+      const bytes = x.size ? (turkishUi() ? uiText("{0} of {1} downloaded", received, total) : `${received} of ${total}`) : received;
+      const bits = [`${this.percent(x)}%`, bytes, x.speed ? `${this.size(x.speed)}/s` : "", this.eta(x)];
       return x.error && /trying again/.test(x.error) ? x.error : bits.filter(Boolean).join(" · ");
     },
 
@@ -17291,8 +17755,8 @@
       const scroll = sheet.querySelector(".dxd-body")?.scrollTop || 0;
       const count = this.list.length;
       sheet.innerHTML = `
-        <div class="dxe-head"><b>Downloads<small>Films and episodes saved on this computer, to watch without internet</small></b><button class="dxe-btn" data-act="close">Close</button></div>
-        <div class="dxd-tabs"><button data-tab="list" class="${this.tab === "list" ? "is-on" : ""}">Downloads${count ? ` (${count})` : ""}</button><button data-tab="settings" class="${this.tab === "settings" ? "is-on" : ""}">Settings</button></div>
+        <div class="dxe-head"><b>${esc(uiText("Downloads"))}<small>${esc(uiText("Films and episodes saved on this computer, to watch without internet"))}</small></b><button class="dxe-btn" data-act="close">${esc(uiText("Close"))}</button></div>
+        <div class="dxd-tabs"><button data-tab="list" class="${this.tab === "list" ? "is-on" : ""}">${esc(uiText("Downloads"))}${count ? ` (${count})` : ""}</button><button data-tab="settings" class="${this.tab === "settings" ? "is-on" : ""}">${esc(uiText("Settings"))}</button></div>
         <div class="dxd-body">${this.tab === "settings" ? this.settingsHtml() : this.listHtml()}</div>`;
       sheet.querySelector(".dxd-body").scrollTop = scroll;
       this.paintTotals(sheet);
@@ -17308,7 +17772,7 @@
 
     listHtml() {
       if (!this.list.length) {
-        return `<div class="dxd-empty">${DL_ICONS.down}<b>No downloads yet</b><p>On a film, press Download. On a series, press ⬇ on an episode, or Download season. You choose the quality each time (or once, in Settings), or press ⬇ on any stream in the list to download exactly that one.</p></div>`;
+        return `<div class="dxd-empty">${DL_ICONS.down}<b>${esc(uiText("No downloads yet"))}</b><p>${esc(uiText("On a film, press Download. On a series, press ⬇ on an episode, or Download season. You choose the quality each time (or once, in Settings), or press ⬇ on any stream in the list to download exactly that one."))}</p></div>`;
       }
       const watched = this.list.filter((x) => x.watchedAt && x.state === "done").length;
       const groups = new Map();
@@ -17319,13 +17783,13 @@
       const row = (x) => {
         const busy = x.state === "downloading" || x.state === "queued";
         const btns = [
-          x.state === "done" ? `<button class="dxe-btn is-primary" data-a="play" data-id="${esc(x.id)}">${ICONS.playSmall}Play</button>` : "",
-          busy ? `<button class="dxe-btn" data-a="pause" data-id="${esc(x.id)}">Pause</button>` : "",
-          x.state === "paused" ? `<button class="dxe-btn" data-a="resume" data-id="${esc(x.id)}">Resume</button>` : "",
-          x.state === "failed" ? `<button class="dxe-btn" data-a="retry" data-id="${esc(x.id)}">Try again</button>` : "",
-          x.state === "done" && x.watchedAt ? `<button class="dxe-btn" data-a="unwatched" data-id="${esc(x.id)}" title="Keep it: not watched yet">Not watched</button>` : "",
-          x.state === "done" ? `<button class="dxe-btn dxd-icon" data-a="folder" data-id="${esc(x.id)}" title="Show the file">${DL_ICONS.folder}</button>` : "",
-          `<button class="dxe-btn dxd-del" data-a="remove" data-id="${esc(x.id)}">Delete</button>`,
+          x.state === "done" ? `<button class="dxe-btn is-primary" data-a="play" data-id="${esc(x.id)}">${ICONS.playSmall}${esc(uiText("Play"))}</button>` : "",
+          busy ? `<button class="dxe-btn" data-a="pause" data-id="${esc(x.id)}">${esc(uiText("Pause"))}</button>` : "",
+          x.state === "paused" ? `<button class="dxe-btn" data-a="resume" data-id="${esc(x.id)}">${esc(uiText("Resume"))}</button>` : "",
+          x.state === "failed" ? `<button class="dxe-btn" data-a="retry" data-id="${esc(x.id)}">${esc(uiText("Try again"))}</button>` : "",
+          x.state === "done" && x.watchedAt ? `<button class="dxe-btn" data-a="unwatched" data-id="${esc(x.id)}" title="${esc(uiText("Keep it: not watched yet"))}">${esc(uiText("Not watched"))}</button>` : "",
+          x.state === "done" ? `<button class="dxe-btn dxd-icon" data-a="folder" data-id="${esc(x.id)}" title="${esc(uiText("Show the file"))}">${DL_ICONS.folder}</button>` : "",
+          `<button class="dxe-btn dxd-del" data-a="remove" data-id="${esc(x.id)}">${esc(uiText("Delete"))}</button>`,
         ].join("");
         return `<div class="dxd-row is-${x.state}" data-row="${esc(x.id)}">
           <div class="dxd-thumb">${x.background ? `<img src="${esc(x.background)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${x.state === "done" ? "" : `<span class="dxd-bar"><i style="width:${this.percent(x)}%"></i></span>`}</div>
@@ -17333,8 +17797,8 @@
           <div class="dxd-btns">${btns}</div></div>`;
       };
       return `<div class="dxd-bar-top"><span class="dxd-total"></span><span class="dxe-spacer"></span>
-          ${watched ? `<button class="dxe-btn" data-a="removeWatched">Delete watched (${watched})</button>` : ""}
-          <button class="dxe-btn" data-a="openFolder">${DL_ICONS.folder}Open folder</button></div>
+          ${watched ? `<button class="dxe-btn" data-a="removeWatched">${esc(uiText("Delete watched"))} (${watched})</button>` : ""}
+          <button class="dxe-btn" data-a="openFolder">${DL_ICONS.folder}${esc(uiText("Open folder"))}</button></div>
         ${[...groups.values()].map((items) => {
           const first = items[0];
           const name = `${first.name || "Untitled"}${first.year && !String(first.name).includes(first.year) ? ` (${first.year})` : ""}`;
@@ -17344,17 +17808,17 @@
 
     settingsHtml() {
       const p = this.prefs || { folder: "…", quality: "ask", autoDelete: "off", parallel: 2 };
-      const select = (key, options) => `<select data-pref="${key}">${options.map(([v, l]) => `<option value="${esc(v)}"${String(p[key]) === String(v) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      const select = (key, options) => `<select data-pref="${key}">${options.map(([v, l]) => `<option value="${esc(v)}"${String(p[key]) === String(v) ? " selected" : ""}>${esc(uiText(l))}</option>`).join("")}</select>`;
       return `<div class="dxd-settings">
-        <div class="dxd-set"><div><b>Download folder</b><small>Where new downloads are saved. Ones already saved stay where they are. ${p.free > 0 ? `${esc(this.size(p.free))} free there.` : ""}</small><code>${esc(p.folder)}</code></div>
+        <div class="dxd-set"><div><b>${esc(uiText("Download folder"))}</b><small>${esc(uiText("Where new downloads are saved. Ones already saved stay where they are."))} ${p.free > 0 ? esc(uiText("{0} free there.", this.size(p.free))) : ""}</small><code>${esc(p.folder)}</code></div>
           <div class="dxd-set-btns"><button class="dxe-btn is-primary" data-a="pickFolder">Change…</button><button class="dxe-btn" data-a="openFolder">Open</button>${p.defaultFolder && p.folder !== p.defaultFolder ? '<button class="dxe-btn" data-a="resetFolder">Use the default</button>' : ""}</div></div>
-        <div class="dxd-set"><div><b>Quality</b><small>What the Download buttons save. "Ask each time" lets you choose for every download, including picking the exact stream yourself.</small></div>
+        <div class="dxd-set"><div><b>${esc(uiText("Quality"))}</b><small>${esc(uiText("What the Download buttons save. \"Ask each time\" lets you choose for every download, including picking the exact stream yourself."))}</small></div>
           ${select("quality", [["ask", "Ask each time"], ...DL_QUALITIES.map(([v, l]) => [v, l])])}</div>
-        <div class="dxd-set"><div><b>Delete watched downloads</b><small>A download counts as watched once you play it to the end in dx.bi. You can always delete any download yourself.</small></div>
+        <div class="dxd-set"><div><b>${esc(uiText("Delete watched downloads"))}</b><small>${esc(uiText("A download counts as watched once you play it to the end in dx.bi. You can always delete any download yourself."))}</small></div>
           ${select("autoDelete", [["off", "Never: I'll delete them"], ["finished", "As soon as I finish one"], ["day", "A day after I finish one"]])}</div>
-        <div class="dxd-set"><div><b>Downloads at once</b><small>More at once can be quicker on a fast connection.</small></div>
+        <div class="dxd-set"><div><b>${esc(uiText("Downloads at once"))}</b><small>${esc(uiText("More at once can be quicker on a fast connection."))}</small></div>
           ${select("parallel", [[1, "1"], [2, "2"], [3, "3"], [4, "4"]])}</div>
-        <p class="dxe-note">Downloads are ordinary video files with their subtitles beside them, so other players can open them too. Debrid and direct streams download fastest; torrents download through dx.bi's streaming server from the people sharing them.</p>
+        <p class="dxe-note">${esc(uiText("Downloads are ordinary video files with their subtitles beside them, so other players can open them too. Debrid and direct streams download fastest; torrents download through dx.bi's streaming server from the people sharing them."))}</p>
       </div>`;
     },
 
@@ -17644,7 +18108,7 @@
           }
           return null;
         }
-        return { name: `Because you watched ${data.name}`, items: data.list.map((i) => ({ id: i._id, type: i.type, name: i.name, poster: i.poster || null })) };
+        return { name: uiText("Because you watched {0}", data.name), items: data.list.map((i) => ({ id: i._id, type: i.type, name: i.name, poster: i.poster || null })) };
       },
       // Airing this week: each show's next episode (or the one just out), soonest first
       airing() {
