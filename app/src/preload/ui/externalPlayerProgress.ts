@@ -1,5 +1,6 @@
 import Helpers from '../../utils/Helpers';
 import { type ExternalPlayerStatus } from '../../interfaces/ExternalPlayerTypes';
+import { uiLabel } from '../../utils/uiLanguage';
 
 // While a stream plays in mpv or VLC: a card at the top with the title, a progress bar and where it's
 // at, so it's clear dx.bi is keeping the place. ✕ shrinks it to a small pill in the corner.
@@ -73,12 +74,12 @@ export const externalPlayerProgress = {
         card.id = CARD_ID;
         card.innerHTML = `
             <div class="bar"><div></div></div>
-            <button class="close" title="Hide (your progress is still saved)">✕</button>
+            <button class="close" title="${uiLabel("Hide (your progress is still saved)", "Gizle (ilerlemeniz kaydedilmeye devam eder)")}">✕</button>
             ${item.poster ? `<div class="poster"></div>` : ''}
             <div class="name">${escape(item.name)}</div>
             ${item.episode ? `<div class="episode">${escape(item.episode)}</div>` : ''}
-            <div class="time">Starting…</div>
-            <div class="note">Your progress is saved as you watch</div>`;
+            <div class="time">${uiLabel("Starting…", "Başlatılıyor…")}</div>
+            <div class="note">${uiLabel("Your progress is saved as you watch", "İzleme ilerlemeniz kaydediliyor")}</div>`;
         const poster = card.querySelector('.poster') as HTMLElement | null;
         if (poster && item.poster) poster.style.backgroundImage = `url("${encodeURI(item.poster)}")`;
         card.querySelector('.close')?.addEventListener('click', () => {
@@ -89,9 +90,9 @@ export const externalPlayerProgress = {
 
         const pill = document.createElement('button');
         pill.id = PILL_ID;
-        pill.title = 'Show progress';
+        pill.title = uiLabel("Show progress", "İlerlemeyi göster");
         pill.style.display = 'none';
-        pill.innerHTML = `<b>●</b> <span>Watching</span>`;
+        pill.innerHTML = `<b>●</b> <span>${uiLabel("Watching", "İzleniyor")}</span>`;
         pill.addEventListener('click', () => {
             minimised = false;
             pill.style.display = 'none';
@@ -107,13 +108,13 @@ export const externalPlayerProgress = {
         const pct = status.duration > 0 ? Math.min(100, (status.position / status.duration) * 100) : 0;
         (card.querySelector('.bar > div') as HTMLElement).style.width = `${pct}%`;
         const time = `${clock(status.position)}${status.duration > 0 ? ` / ${clock(status.duration)}` : ''}`;
-        card.querySelector('.time')!.textContent = status.state === 'paused' ? `${time} · Paused` : time;
+        card.querySelector('.time')!.textContent = status.state === 'paused' ? `${time} · ${uiLabel("Paused", "Duraklatıldı")}` : time;
         const note = card.querySelector('.note')!;
-        note.textContent = watched ? 'Marked as watched' : 'Your progress is saved as you watch';
+        note.textContent = watched ? uiLabel("Marked as watched", "İzlendi olarak işaretlendi") : uiLabel("Your progress is saved as you watch", "İzleme ilerlemeniz kaydediliyor");
         note.classList.toggle('watched', watched);
         const pill = document.getElementById(PILL_ID);
         const label = pill?.querySelector('span');
-        if (label) label.textContent = `${watched ? 'Watched' : 'Watching'}${status.duration > 0 ? ` · ${Math.floor(pct)}%` : ''}`;
+        if (label) label.textContent = `${watched ? uiLabel("Watched", "İzlendi") : uiLabel("Watching", "İzleniyor")}${status.duration > 0 ? ` · ${Math.floor(pct)}%` : ''}`;
         if (pill && minimised) pill.style.display = '';
     },
 
@@ -126,7 +127,8 @@ export const externalPlayerProgress = {
     saved(item: Shown, position: number, watched: boolean): void {
         // the toast takes HTML
         const what = escape(item.episode ? `${item.name} ${item.episode}` : item.name);
-        const message = watched ? `${what} is marked as watched.` : `${what}: saved at ${clock(position)}.`;
-        Helpers.createToast('extPlayerSaved', 'Progress saved', message, 'success', 4000);
+        const message = watched ? uiLabel(`${what} is marked as watched.`, `${what} izlendi olarak işaretlendi.`)
+            : uiLabel(`${what}: saved at ${clock(position)}.`, `${what}: ${clock(position)} konumunda kaydedildi.`);
+        Helpers.createToast('extPlayerSaved', uiLabel("Progress saved", "İlerleme kaydedildi"), message, 'success', 4000);
     },
 };

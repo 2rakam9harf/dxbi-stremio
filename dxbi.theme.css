@@ -290,6 +290,10 @@ body #app [class*="main-nav-bars-container"] > nav[class*="horizontal-nav-bar"][
     font-size: 0.92rem;
 }
 
+html[data-dx-turkish] #app nav[class*="vertical-nav-bar"] a[href="#/"] [class*="label"]::after {
+    content: "Ana sayfa";
+}
+
 /* Search: compact field on the right */
 #app [class*="main-nav-bars-container"] nav[class*="horizontal-nav-bar"] [class*="search-bar-container"] {
     flex: none;

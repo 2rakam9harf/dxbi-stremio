@@ -20,14 +20,15 @@ import { settingsAPI } from "../../api/settings";
 import PluginOption from "../../../interfaces/PluginSettingSchema";
 import { getThemeIcon, getPluginIcon, getAboutIcon } from "../../../utils/icons";
 import { getLogger } from "../../../utils/logger";
+import { isTurkishUi, uiLabel, uiSetting } from "../../../utils/uiLanguage";
 
 const logger = getLogger("NewSettings");
 
 export const PAGES = [
-    { id: "customise", label: "Customise", scope: "dx.bi on this computer" },
-    { id: "themes", label: "Themes", scope: "Looks you can apply" },
-    { id: "plugins", label: "Plugins", scope: "Add-on features" },
-    { id: "about", label: "App", scope: "Updates, window and playback" },
+    { id: "customise", label: "Customise", tr: "Özelleştir", scope: "dx.bi on this computer", trScope: "Bu bilgisayardaki dx.bi ayarları" },
+    { id: "themes", label: "Themes", tr: "Temalar", scope: "Looks you can apply", trScope: "Uygulayabileceğiniz görünümler" },
+    { id: "plugins", label: "Plugins", tr: "Eklentiler", scope: "Add-on features", trScope: "Eklentilerin eklediği özellikler" },
+    { id: "about", label: "App", tr: "Uygulama", scope: "Updates, window and playback", trScope: "Güncellemeler, pencere ve oynatma" },
 ] as const;
 type PageId = typeof PAGES[number]["id"];
 
@@ -85,7 +86,7 @@ function ensureNav(c: Classes): void {
     group.className = `${c.group} dxn-group`;
     group.innerHTML = `<div class="${c.groupLabel} dxn-group-label">dx.bi</div>` + PAGES.map(p => {
         const icon = ICONS[p.id]().replace('class="icon"', `class="${c.itemIcon} dxn-icon"`);
-        return `<a class="${c.item} dxn-item" data-dxn="${p.id}" href="#/settings/dxbi-${p.id}" tabindex="0">${icon}<div class="${c.itemLabel}">${p.label}</div></a>`;
+        return `<a class="${c.item} dxn-item" data-dxn="${p.id}" href="#/settings/dxbi-${p.id}" tabindex="0">${icon}<div class="${c.itemLabel}">${uiLabel(p.label, p.tr)}</div></a>`;
     }).join("");
     // between "This browser" and "Help", or last
     const help = groups[groups.length - 1];
@@ -105,7 +106,7 @@ function createEnhanced(c: Classes): HTMLElement {
     el.className = "dxn-pages";
     const pageHtml = (id: PageId) => {
         const p = PAGES.find(x => x.id === id)!;
-        return `<div class="${c.page} dxn-page" data-page="${id}"><div class="${c.head} dxn-head heading"><h1 class="${c.title} dxn-title">${p.label}</h1><p class="${c.scope} dxn-scope">${p.scope}</p></div></div>`;
+        return `<div class="${c.page} dxn-page" data-page="${id}"><div class="${c.head} dxn-head heading"><h1 class="${c.title} dxn-title">${uiLabel(p.label, p.tr)}</h1><p class="${c.scope} dxn-scope">${uiLabel(p.scope, p.trScope)}</p></div></div>`;
     };
     el.innerHTML = `<div class="dxn-label" hidden>dx.bi</div>${pageHtml("themes")}${pageHtml("plugins")}${pageHtml("about")}${pageHtml("customise")}`;
     return el;
@@ -113,6 +114,7 @@ function createEnhanced(c: Classes): HTMLElement {
 
 let classes: Classes | null = null;
 let built = false;
+let turkish = false;
 
 /**
  * Make sure the dx.bi menu group and pages are in place and the right one is showing.
@@ -122,6 +124,13 @@ export function ensure(fill: () => void): void {
     const content = document.querySelector<HTMLElement>(SETTINGS);
     const pane = content?.querySelector<HTMLElement>('[class*="pane-"]');
     if (!content || !pane) return;
+    const localeChanged = isTurkishUi() !== turkish;
+    if (localeChanged) {
+        turkish = isTurkishUi();
+        content.querySelector(".dxn-group")?.remove();
+        enhanced?.remove();
+        enhanced = null;
+    }
     // read Stremio's classes while one of its own pages is on screen
     if (!classes || !classes.row) classes = readClasses();
     ensureStyle();
@@ -171,7 +180,11 @@ async function buildCustomise(page: HTMLElement, c: Classes): Promise<void> {
     const base = "dxbi";
     const schema: PluginOption[] | null = await settingsAPI.getRegisteredSettings(base);
     if (!schema || !schema.length) {
-        page.insertAdjacentHTML("beforeend", `<p class="dxn-empty">Turn the dx.bi plugin on under <a href="#/settings/dxbi-plugins">Plugins</a> to customise it here.</p>`);
+        const message = uiLabel(
+            'Turn the dx.bi plugin on under <a href="#/settings/dxbi-plugins">Plugins</a> to customise it here.',
+            'Buradan özelleştirmek için <a href="#/settings/dxbi-plugins">Eklentiler</a> bölümünde dx.bi eklentisini açın.',
+        );
+        page.insertAdjacentHTML("beforeend", `<p class="dxn-empty">${message}</p>`);
         return;
     }
     const values: Record<string, any> = {};
@@ -181,8 +194,9 @@ async function buildCustomise(page: HTMLElement, c: Classes): Promise<void> {
     }));
 
     const groups = new Map<string, PluginOption[]>();
-    for (const s of schema) {
-        const g = s.group || "More";
+    for (const option of schema) {
+        const s = uiSetting(option);
+        const g = s.group || uiLabel("More", "Diğer");
         if (!groups.has(g)) groups.set(g, []);
         groups.get(g)!.push(s);
     }
@@ -199,16 +213,17 @@ async function buildCustomise(page: HTMLElement, c: Classes): Promise<void> {
         const secret = /key$/i.test(s.key);
         return `<div class="${c.control} dxn-control is-wide"><input class="dxn-input" data-key="${esc(s.key)}" type="${secret ? "password" : "text"}" value="${esc(v ?? "")}" placeholder="${esc(s.label)}" autocomplete="off" spellcheck="false" aria-label="${esc(s.label)}"></div>`;
     };
-    let html = `<label class="dxn-search"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.39-1.42 1.42-5.39-5.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z" style="fill: currentcolor"/></svg><input type="search" placeholder="Search dx.bi settings" aria-label="Search dx.bi settings" autocomplete="off" spellcheck="false"></label>`;
+    const searchLabel = uiLabel("Search dx.bi settings", "dx.bi ayarlarında ara");
+    let html = `<label class="dxn-search"><svg viewBox="0 0 24 24"><path d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.39-1.42 1.42-5.39-5.39A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z" style="fill: currentcolor"/></svg><input type="search" placeholder="${searchLabel}" aria-label="${searchLabel}" autocomplete="off" spellcheck="false"></label>`;
     for (const [group, opts] of groups) {
         html += `<section class="${c.section} dxn-section"><div class="${c.heading}"><h2 class="${c.h2}">${esc(group)}</h2></div><div class="${c.card} dxn-card">`;
         for (const s of opts) {
-            const words = [s.label, s.description, group, ...(s.options || []).map(o => o.label)].join(" ").toLowerCase();
+            const words = [s.label, s.description, group, ...(s.options || []).map(o => o.label)].join(" ").toLocaleLowerCase(isTurkishUi() ? "tr-TR" : undefined);
             html += `<div class="${c.row} dxn-row" data-search="${esc(words)}"><div class="${c.rowHeading} dxn-row-heading"><div class="${c.rowText}"><div class="${c.rowLabel} dxn-label-text">${esc(s.label)}</div>${s.description ? `<div class="dxn-desc">${esc(s.description)}</div>` : ""}</div></div>${control(s)}</div>`;
         }
         html += `</div></section>`;
     }
-    html += `<p class="dxn-none">No dx.bi settings match your search.</p>`;
+    html += `<p class="dxn-none">${uiLabel("No dx.bi settings match your search.", "Aramanıza uyan dx.bi ayarı yok.")}</p>`;
     page.insertAdjacentHTML("beforeend", html);
 
     const save = (key: string, value: any) => {
@@ -232,7 +247,8 @@ async function buildCustomise(page: HTMLElement, c: Classes): Promise<void> {
     });
     const search = page.querySelector<HTMLInputElement>(".dxn-search input")!;
     search.addEventListener("input", () => {
-        const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+        const locale = isTurkishUi() ? "tr-TR" : undefined;
+        const words = search.value.toLocaleLowerCase(locale).split(/\s+/).filter(Boolean);
         let shown = 0;
         page.querySelectorAll<HTMLElement>(".dxn-row").forEach(r => {
             const hit = words.every(w => (r.dataset.search || "").includes(w));

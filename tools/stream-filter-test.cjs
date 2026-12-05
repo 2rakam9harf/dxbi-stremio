@@ -25,7 +25,7 @@ const block = (first, next) => {
   return plugin.slice(start, end);
 };
 
-function checkLayout(legacy, clean) {
+function checkLayout(legacy, clean, turkish) {
   const fixture = Array.from({ length: 22 }, (_, i) => ({
     id: i,
     name: i % 2 ? "Other Addon" : "[TB+] AIOStreams",
@@ -59,12 +59,18 @@ function checkLayout(legacy, clean) {
     const display = items.filter((el) => getComputedStyle(el).display !== "none");
     const actual = display.map((el) => Number(el.dataset.id)).sort((a, b) => a - b);
     const marked = items.filter((el) => el.hasAttribute("data-dx-hide")).length;
-    const expectedCount = expected.length === 22 ? "22 streams" : `${expected.length} of 22`;
+    const expectedCount = turkish
+      ? expected.length === 22 ? "22 kaynak" : `22 kaynaktan ${expected.length}`
+      : expected.length === 22 ? "22 streams" : `${expected.length} of 22`;
     if (count !== expectedCount || JSON.stringify(actual) !== JSON.stringify(expected)) {
       throw new Error(`${label}: ${count}, ${marked} marked hidden, ${display.length} displayed (expected ${expectedCount}); row 12 display=${getComputedStyle(items.find((el) => el.dataset.id === "12")).display}`);
     }
   };
   const ids = fixture.map(({ id }) => id);
+  if (turkish) {
+    if (!document.querySelector('[data-menu="quality"]').textContent.includes("Çözünürlük")) throw new Error("Turkish quality label missing");
+    if (clean && !document.querySelector(".dxv-state").textContent.includes("Hazır")) throw new Error("Turkish ready label missing");
+  }
   pick("quality", "1080");
   check("1080p", ids.slice(0, 12));
   // Replace rows as Stremio does when a list is rebuilt, then run the sync steps again.
@@ -108,23 +114,27 @@ app.whenReady().then(async () => {
     await win.webContents.insertCSS(theme.replace(/@import[^;]+;/g, ""));
     const prelude = `const settings = { streamTools: true };
       const sfx = { play() {} };
-      const ICONS = { sort: "", chevronDown: "", check: "" };`;
+      const ICONS = { sort: "", chevronDown: "", check: "" };
+      const metadataSource = { key: 1, language: turkish ? "tr-TR" : "en-US" };`;
     const source = [
       prelude,
       block("  const esc = ", "\n"),
+      block("  const TURKISH_UI = ", "  const TURKISH_SETTINGS = "),
       block("  const FLAG_LANG = ", "  function onStreamDocClick("),
       block("  const streamRows = ", "  // ---- Torrents on the web."),
     ].join("\n");
     let failures = 0;
-    for (const legacy of [false, true]) {
-      for (const clean of [true, false]) {
-        const label = `${legacy ? "legacy" : "grouped"} layout, clean rows ${clean ? "on" : "off"}`;
-        const result = await win.webContents.executeJavaScript(`(() => {
-          try { ${source}\n(${checkLayout})(${legacy}, ${clean}); return "PASS"; }
-          catch (error) { return error.message; }
-        })()`);
-        console.log(`${result === "PASS" ? "PASS" : "FAIL"} ${label}${result === "PASS" ? "" : `: ${result}`}`);
-        if (result !== "PASS") failures++;
+    for (const turkish of [false, true]) {
+      for (const legacy of [false, true]) {
+        for (const clean of [true, false]) {
+          const label = `${turkish ? "Turkish" : "English"}, ${legacy ? "legacy" : "grouped"} layout, clean rows ${clean ? "on" : "off"}`;
+          const result = await win.webContents.executeJavaScript(`(() => {
+            try { const turkish = ${turkish}; ${source}\n(${checkLayout})(${legacy}, ${clean}, turkish); return "PASS"; }
+            catch (error) { return error.message; }
+          })()`);
+          console.log(`${result === "PASS" ? "PASS" : "FAIL"} ${label}${result === "PASS" ? "" : `: ${result}`}`);
+          if (result !== "PASS") failures++;
+        }
       }
     }
     app.exit(failures ? 1 : 0);
